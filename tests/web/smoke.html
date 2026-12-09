@@ -3,11 +3,22 @@
 <script>
 const frame=document.getElementById("app"),result=document.getElementById("result");
 const check=(condition,message)=>{if(!condition)throw Error(message)};
-frame.addEventListener("load",()=>{
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(predicate,message){
+  for(let i=0;i<80;i++){if(predicate())return;await delay(50)}
+  throw Error(message);
+}
+async function report(value){
+  result.textContent=value;
+  const endpoint=new URLSearchParams(location.search).get("result");
+  if(endpoint && /^\/result\/[a-f0-9]{32}$/.test(endpoint))
+    await fetch(endpoint,{method:"POST",body:value});
+}
+frame.addEventListener("load",async()=>{
   try{
     const w=frame.contentWindow,d=frame.contentDocument,el=id=>d.getElementById(id);
     const set=(id,value,event="input")=>{el(id).value=value;el(id).dispatchEvent(new w.Event(event,{bubbles:true}))};
-    check(el("status").textContent==="Ready","initial rendering: "+el("status").textContent);
+    await until(()=>el("status")?.textContent==="Ready","initial rendering: "+el("status")?.textContent);
     check(el("dimension").value==="4" && el("counts").textContent.includes("16 vertices") && el("counts").textContent.includes("32 edges"),"initial dimension");
     const canvas=el("scene"),capture=()=>canvas.toDataURL();
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
@@ -18,14 +29,35 @@ frame.addEventListener("load",()=>{
     set("dimension","10","change");check(el("counts").textContent.includes("5120 edges"),"10D topology");
     check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");
     check(el("status").textContent==="Ready","10D rendering");
-    el("play").click();check(el("play").getAttribute("aria-pressed")==="true","play");
-    el("play").click();check(el("play").getAttribute("aria-pressed")==="false","pause");
     el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
+    const initialAngle=el("angle").value,initialImage=capture();
+    el("play").click();check(el("play").getAttribute("aria-pressed")==="true","play");
+    await until(()=>el("angle").value!==initialAngle && capture()!==initialImage,"animation does not advance");
+    el("play").click();check(el("play").getAttribute("aria-pressed")==="false","pause");
+    const pausedAngle=el("angle").value,pausedImage=capture();
+    await delay(250);
+    check(el("angle").value===pausedAngle && capture()===pausedImage,"pause must stop motion");
     const yaw=Number(el("yaw").value);canvas.dispatchEvent(new w.KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));
     check(Number(el("yaw").value)===yaw+5,"keyboard orbit");
+    const zoom=Number(el("zoom").value);canvas.dispatchEvent(new w.KeyboardEvent("keydown",{key:"+",bubbles:true}));
+    check(Number(el("zoom").value)>zoom,"keyboard zoom");
+    const originalWidth=canvas.width;frame.width="390";
+    await until(()=>canvas.width!==originalWidth,"canvas resize");
+    check(d.documentElement.scrollWidth<=w.innerWidth+1,"narrow layout overflow");
     check(el("status").textContent==="Ready","final render");
-    result.textContent="PASS";
-  }catch(error){result.textContent="FAIL: "+error.message}
+    const allowed=new Set(["style.css","main.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
+    const resources=w.performance.getEntriesByType("resource");
+    const loaded=new Set();
+    for(const entry of resources){
+      const url=new URL(entry.name);
+      check(url.origin===location.origin && url.pathname.startsWith("/app-hypercube/"),"external resource: "+entry.name);
+      const name=url.pathname.slice("/app-hypercube/".length);
+      check(allowed.has(name),"unexpected resource: "+name);
+      loaded.add(name);
+    }
+    check([...allowed].every(name=>loaded.has(name)),"missing static module resource");
+    await report("PASS");
+  }catch(error){await report("FAIL: "+error.message)}
 },{once:true});
 frame.src="/app-hypercube/";
 </script></body></html>

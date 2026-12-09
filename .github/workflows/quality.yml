@@ -57,5 +57,5 @@ jobs:
           node-version: '22.16.0'
       - name: Test n-dimensional geometry and projection
         run: node --test tests/web/*.test.mjs
-      - name: Smoke static Explorer in Chromium
+      - name: Smoke static Explorer in Chrome and Firefox
         run: python tests/web/smoke_browser.py

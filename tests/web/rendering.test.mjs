@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { screenPoint,radiusBound } from "../../src/web/rendering/wireframe.mjs";
+import { screenPoint,radiusBound,createRenderer } from "../../src/web/rendering/wireframe.mjs";
 import { generateHypercube } from "../../src/web/geometry/hypercube.mjs";
 import { project } from "../../src/web/geometry/projection.mjs";
 
@@ -16,4 +16,8 @@ test("fixed orientation-independent radius covers unrotated projected cube",()=>
     for(const p of generateHypercube(n).vertices)
       assert.ok(Math.hypot(...project(p,mode))<=bound+1e-9);
   }
+});
+
+test("missing Canvas context is an explicit failure",()=>{
+  assert.throws(()=>createRenderer({getContext:()=>null}),/Canvas 2D is unavailable/);
 });

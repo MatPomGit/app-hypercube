@@ -15,7 +15,7 @@ Otwórz http://127.0.0.1:8000/ w przeglądarce. Nie wymaga instalacji aplikacji.
 node --test tests/web/*.test.mjs
 python tests/web/smoke_browser.py
 ```
-Wymagany Node 22.16.0 i Chrome/Chromium do testów, nie do korzystania z hostowanej aplikacji. Dodatkowe kontrole Python w [runbook](docs/runbook.md). [Architektura](ARCHITECTURE.md), [kontrakty](docs/contracts.md), [roadmapa](ROADMAP.md), [plan MVP](docs/implementation.md).
+Wymagany Node 22.16.0 oraz Chrome/Chromium i Firefox do testów, nie do korzystania z hostowanej aplikacji. Dodatkowe kontrole Python w [runbook](docs/runbook.md). [Architektura](ARCHITECTURE.md), [kontrakty](docs/contracts.md), [roadmapa](ROADMAP.md), [plan MVP](docs/implementation.md).
 
 ## Mental Rotation Lab
 Planowane eksperymenty w [MR01](docs/mental-rotation.md). MVP ma charakter edukacyjny, bez zbierania danych uczestników i deklaracji trafności psychometrycznej. Dane uczestników poza repozytorium.

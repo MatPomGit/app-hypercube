@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: rozszerzono smoke do Chrome/Firefox z lokalnym raportem, kontrolą animacji, pauzy, rozmiaru okna i zasobów; preferencja systemowego Chrome po awarii sandboxa Chromium. Dodano test braku Canvas, ograniczono powtarzanie komunikatów live region i wprowadzono ścisłą listę plików pakietu testowego.
+
 - 2026-12-09: dodano statyczny Explorer z natywnymi modułami ES i Canvas 2D, kamerą 3D, kontrolkami rotacji, projekcji, animacji i wymiaru. Zastąpiono TypeScript w domenie równoważnymi modułami JS bez duplikacji; brak zależności npm. Dodano testy kamery i smoke Chromium. Publikacja i walidacja pozostają odrębne.
 
 - 2026-12-09: dodano czyste moduły geometrii hipersześcianów 2D–10D, rotacji Givensa i projekcji ortogonalnej/perspektywicznej oraz 30 testów domenowych. Naprawiono fixture testu inicjalizatora po konfiguracji metadanych. Renderer pozostaje do implementacji.

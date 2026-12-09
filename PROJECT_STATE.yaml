@@ -11,9 +11,9 @@ device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: verify_exact_head_browser_and_domain_tests
+next_action: confirm_e5_exact_head_cross_browser_ci
 blockers:
-  - web_runtime_validation_pending
+  - cross_browser_ci_pending
   - pages_artifact_integration_pending
   - run_exact_head_validators
   - gate_unenforced_main

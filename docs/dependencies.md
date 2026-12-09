@@ -6,4 +6,4 @@ Repozytoria nadrzędne `arc-*` powinny odczytywać zdalny HEAD każdej zależno�
 Wymagana osobna weryfikacja licencji SDK, modeli i assetów, także Unity oraz rozszerzeń natywnych.
 
 ## Profil Web MVP
-Natywne moduły ES i Canvas 2D; brak pakietów npm i lockfile (NOT_APPLICABLE). Node 22.16.0 wyłącznie do testów domenowych; Python i przypięte requirements-ci.txt do walidacji szkieletu. Chrome/Chromium dostarczony przez środowisko CI, wersja raportowana przez smoke. Firefox do odrębnej kwalifikacji. [ADR-0004](adr/0004-native-wireframe.md) uzasadnia zmianę wcześniejszego stosu. Weryfikacja zależności i licencji przed wydaniem pozostaje obowiązkowa.
+Natywne moduły ES i Canvas 2D; brak pakietów npm i lockfile (NOT_APPLICABLE). Node 22.16.0 wyłącznie do testów domenowych; Python i przypięte requirements-ci.txt do walidacji szkieletu. Chrome/Chromium oraz Firefox dostarczone przez środowisko CI, wersje raportowane przez smoke; preferowany stabilny systemowy Chrome. Brak wyłączania sandboxa. [ADR-0004](adr/0004-native-wireframe.md) uzasadnia zmianę wcześniejszego stosu. Weryfikacja zależności i licencji przed wydaniem pozostaje obowiązkowa.

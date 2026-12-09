@@ -18,7 +18,7 @@ python -m unittest discover -s tests -v
 node --test tests/web/*.test.mjs
 python tests/web/smoke_browser.py
 ```
-Node 22.16.0, Python z przypiętymi wymaganiami walidatora w izolacji, zainstalowany Chrome/Chromium. Smoke pod prefiksem projektu; test Firefox i rozszerzony runtime pozostają do wykonania. Nie uruchamiać niezaufanego kodu na stałym hoście. Raportować exact SHA; wynik poprzedniego CI nie potwierdza nowego HEAD.
+Node 22.16.0, Python z przypiętymi wymaganiami walidatora w izolacji, zainstalowane Chrome/Chromium i Firefox. Smoke pod prefiksem projektu, z tymczasowym profilem i włączonym sandboxem. Parametr --browser chromium/firefox pozwala odtworzyć pojedynczy test. Przy błędzie sandboxa sprawdzić dostępność systemowego Chrome; nie wyłączać sandboxa. Test zgłasza brak przeglądarki jako UNAVAILABLE i kończy kodem niezerowym. Nie uruchamiać niezaufanego kodu na stałym hoście. Raportować exact SHA; wynik poprzedniego CI nie potwierdza nowego HEAD.
 
 ## Przyszły Lab
 Brak zbierania danych w MVP. Po implementacji Lab błąd zapisu zatrzymuje pomiar; eksport lokalny, brak pomiarów w logach repozytorium, retencja według zatwierdzonego protokołu.

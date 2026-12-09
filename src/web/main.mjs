@@ -11,8 +11,8 @@ const wrap = x => ((x+180)%360+360)%360-180;
 let cube, renderer, angle = 25, playing = false, frame = 0, last = null, drag = null;
 
 function status(message, error=false) {
-  ui.status.textContent = message;
-  ui.status.dataset.error = String(error);
+  if (ui.status.textContent !== message) ui.status.textContent = message;
+  if (ui.status.dataset.error !== String(error)) ui.status.dataset.error = String(error);
 }
 function stop() {
   playing = false; last = null;
