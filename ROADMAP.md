@@ -1,18 +1,18 @@
 # ROADMAP
 
-**Plan 1.3.0 | 2026-12-09.** Hypercube Explorer. Zadania: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1); wydania: Milestones. SemVer niezależny od M0–M7. Zaznacz [x] wyłącznie po zweryfikowaniu kryterium, dodając ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Sam link nie dowodzi wykonania. Raport: `python scripts/roadmap_progress.py`. MVP Explorer zweryfikowany na poprzednim HEAD; nowy pakiet kandydujący oczekuje na CI.
+**Plan 1.4.0 | 2026-12-09.** Hypercube Explorer. Zadania: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1); wydania: Milestones. SemVer niezależny od M0–M7. Zaznacz [x] wyłącznie po zweryfikowaniu kryterium, dodając ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Sam link nie dowodzi wykonania. Raport: `python scripts/roadmap_progress.py`. MVP Explorer zweryfikowany na main 88ee904; nowy produkcyjny kandydat oczekuje na CI i E7.0.
 
 ## M0 Koncepcja
 - [x] M0.1 Uzgodniono cel, odbiorców i zakres | evidence: https://github.com/MatPomGit/app-hypercube/issues/1
 - [x] M0.2 Uzgodniono kryteria akceptacji MVP | evidence: https://github.com/MatPomGit/app-hypercube/issues/1
 
 ## M1 Architektura
-- [x] M1.1 Walidacja struktury przechodzi | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890
+- [x] M1.1 Walidacja struktury przechodzi | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48413693338
 - [x] M1.2 Wskazano istniejące interfejsy, właściciela kontraktu oraz piny zależności LIB, jeśli są używane | evidence: https://github.com/MatPomGit/app-hypercube/pull/2
 
 ## M2 MVP
-- [x] M2.1 Działa Explorer 2D–10D z rotacją i projekcją | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890
-- [x] M2.2 Smoke rzeczywistego MVP przechodzi w Chromium i Firefox | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890
+- [x] M2.1 Działa Explorer 2D–10D z rotacją i projekcją | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48413693338
+- [x] M2.2 Smoke rzeczywistego MVP przechodzi w Chromium i Firefox | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48413693338
 
 ## M3 Implementacja
 - [ ] M3.1 Zaimplementowano MR01 3D i później 4D/5D zgodnie z wersjonowanym kontraktem
@@ -36,3 +36,5 @@
 
 ## Kolejność zakresów
 0.1.0 Explorer; 0.2.0 generator bodźców; 0.3.0 MR01 3D; 0.4.0 4D/5D; 0.5.0 trening; 0.6.0 analiza i eksport (podstawowy eksport już wymagany przy MR01); kolejne integracje po walidacji. Zakresy robocze, nie wydane wersje. Publikacja Pages oddzielna od merge. Praca z uczestnikami wymaga uprzednich zgód, niezależnie od technicznego wydania.
+
+Warunki wydania Explorer 0.1.0: [HC-01–HC-06](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7567230499). Stan dowodów w PR, bez oznaczania planu Lab jako wykonanego.

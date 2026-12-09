@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_web import APP_FILES, build, verify
+from build_pages import LEGAL, verify as verify_pages
 
 
 def run_browser(kind, artifact=None):
@@ -29,9 +30,14 @@ def run_browser(kind, artifact=None):
         if artifact is None:
             build(ROOT / "src/web", destination)
         else:
-            verify(ROOT / "src/web", artifact)
-            shutil.copytree(artifact, destination)
-            verify(ROOT / "src/web", destination)
+            if (artifact / "LICENSE.txt").is_file():
+                verify_pages(ROOT, artifact)
+                shutil.copytree(artifact, destination)
+                verify_pages(ROOT, destination)
+            else:
+                verify(ROOT / "src/web", artifact)
+                shutil.copytree(artifact, destination)
+                verify(ROOT / "src/web", destination)
         shutil.copyfile(ROOT / "tests/web/smoke.html", root / "smoke.html")
         profile = root / "browser-profile"
         profile.mkdir()
@@ -63,7 +69,7 @@ def run_browser(kind, artifact=None):
             def do_GET(self):
                 path = urlsplit(self.path).path
                 if path not in {"/smoke.html", "/app-hypercube/"} and not (
-                    path.startswith("/app-hypercube/") and path.removeprefix("/app-hypercube/") in APP_FILES
+                    path.startswith("/app-hypercube/") and path.removeprefix("/app-hypercube/") in (APP_FILES | set(LEGAL))
                 ):
                     self.send_error(404)
                     return

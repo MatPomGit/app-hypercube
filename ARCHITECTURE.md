@@ -1,6 +1,6 @@
 # Hypercube Explorer: architektura
 
-**Projekt 1.1.0 | 2026-12-09 | E4.0 | IMPLEMENTED / NOT_VERIFIED.** Explorer w Draft PR #2; Mental Rotation Lab pozostaje planowany. [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1).
+**Projekt 1.2.0 | 2026-12-09 | E4.0 | IMPLEMENTED / CI_PENDING.** Explorer MVP na main; profil publikacji w recenzji; Mental Rotation Lab pozostaje planowany. [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1).
 
 Przeglądarka pobiera statyczne HTML, CSS i natywne ES modules. Brak backendu, kont i telemetrii w MVP; brak zewnętrznych zależności runtime. Obliczenia i interakcja lokalne. Projekt badawczy przypina wydanie lub SHA. Dane uczestników poza MVP i repozytorium.
 
@@ -10,9 +10,9 @@ Future Lab -> protocol + trial engine -> same geometry pipeline
 Future trial engine -> local persistence -> versioned export
 ```
 
-Domena nie importuje DOM, renderera ani zegara. Renderer konsumuje współrzędne 3D; ekranowa kamera jest ortogonalna. UI posiada stan interakcji. Lab otrzyma odrębny zamrożony stan sesji. Zmiana z planowanego Three.js/Vite na natywne moduły i Canvas wynika z KISS oraz niedostępności npm; [ADR-0004](docs/adr/0004-native-wireframe.md) jest propozycją do przeglądu. Node wyłącznie dla testów, Python dla kontroli repozytorium. Brak bundlera.
+Domena nie importuje DOM, renderera ani zegara. Renderer konsumuje współrzędne 3D; ekranowa kamera jest ortogonalna. UI posiada stan interakcji. Lab otrzyma odrębny zamrożony stan sesji. Zmiana z planowanego Three.js/Vite na natywne moduły i Canvas wynika z KISS oraz niedostępności npm; [ADR-0004](docs/adr/0004-native-wireframe.md) uzyskał akceptację techniczną w E7.0. Node wyłącznie dla testów, Python dla kontroli repozytorium. Brak bundlera.
 
 ## MVP
 Hipersześciany 2–10D; start 4D; ortogonalne/perspektywiczne redukcje nD; wybrane płaszczyzny w określonej kolejności; wspólny kąt i prędkość; animacja, pauza, reset, kamera i statystyki. Wireframe, brak wypełnionych brył, brak pomiarów. Brak Canvas 2D powoduje jawny komunikat. Aplikacja działa przez HTTP(S); obsługa file:// nie jest deklarowana.
 
-[Komponenty](docs/architecture/components.md), [przepływy](docs/architecture/data-flow.md), [wdrożenie](docs/architecture/deployment.md), [kontrakty](docs/contracts.md), [MR01](docs/mental-rotation.md), [zagrożenia](docs/security/threat-model.md), [runbook](docs/runbook.md). Testy nowego HEAD oczekują na wynik; publikacja i ustawienia GitHub wymagają odrębnej autoryzacji.
+[Komponenty](docs/architecture/components.md), [przepływy](docs/architecture/data-flow.md), [wdrożenie](docs/architecture/deployment.md), [kontrakty](docs/contracts.md), [MR01](docs/mental-rotation.md), [zagrożenia](docs/security/threat-model.md), [runbook](docs/runbook.md). Pakiet Pages jest izolowanym build/site z jawnej allowlisty kodu i licencji; preview MkDocs powstaje w build/docs-preview. Testy nowego HEAD oczekują na wynik; publikacja i ustawienia GitHub wymagają odrębnej autoryzacji.

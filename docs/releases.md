@@ -46,7 +46,7 @@ Stany `NOT_RUN`, `UNAVAILABLE`, `NOT_APPLICABLE` i `PASS` są różne; każde po
 - Zweryfikuj licencje aplikacji i wszystkich dołączonych składników, prawa do danych/treningu/bodźców, SBOM tam, gdzie adekwatne, zgodność ABI/API, sekrety w paczkach, CVE i zasady aktualizacji. Skrót SHA-256 nie zastępuje podpisu ani zaufanej atestacji.
 - Dla niezgodnej aktualizacji przygotuj migrację, backup i test odtworzenia. Dla wdrożeń usługowych rozdziel release artefaktu od deployu; określ rollback wersji i danych, odpowiedzialnego operatora oraz kryteria zdrowia.
 - Przy błędzie po publikacji zatrzymaj dystrybucję, oznacz wydanie jako wycofane/superseded, poinformuj odbiorców, utwórz poprawione wydanie pod **nową wersją** i zachowaj ślad decyzji. Nie nadpisuj potajemnie istniejących artefaktów/tagów.
-- GitHub Pages podlega [odrębnej polityce](pages.md): dopuszczone źródła `site/`, publiczny build `build/site/`, niezależny przegląd widoczności i osobna decyzja o wdrożeniu.
+- GitHub Pages podlega [odrębnej polityce](pages.md): dopuszczone źródła `site/` dla dokumentacji i jawny profil Explorer dla kodu/licencji, publiczny build `build/site/`, niezależny przegląd widoczności i osobna decyzja o wdrożeniu.
 
 ## 6. Lista decyzji wydawniczej
 

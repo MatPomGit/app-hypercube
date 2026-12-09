@@ -61,7 +61,7 @@ Po scaleniu sprawdź aktualny `main`, zachowaj raport w Issue/PR oraz zwolnij ty
 
 ## 7. Zasady GitHub Pages
 
-**Nigdy nie publikuj `docs/` ani instrukcji agentowych jako strony.** Materiały dla odwiedzających umieszczaj wyłącznie w odrębnym `site/`; dopuszczenie każdego pliku wymaga wpisu do `config/pages-policy.json`. Przed zmianą sprawdź [politykę Pages](docs/pages.md) i uruchom `python scripts/validate_pages.py`.
+**Nigdy nie publikuj `docs/` ani instrukcji agentowych jako strony.** Materiały redakcyjne dla odwiedzających umieszczaj w `site/`; jawny profil `explorer_profile` w `config/pages-policy.json` dopuszcza wskazany kod `src/web/` i licencje. Każdy publiczny plik wymaga allowlisty. Przed zmianą sprawdź [politykę Pages](docs/pages.md) i uruchom `python scripts/validate_pages.py`.
 
 Na stronie nie wolno umieszczać poleceń dla agentów, promptów, uwag redakcyjnych, instrukcji dla autora ani wskazówek uczestnictwa w rozwoju repozytorium. **Prywatne repozytorium nie gwarantuje prywatności GitHub Pages.** Publikacja wymaga osobnego przeglądu treści i plików wyjściowych oraz potwierdzonej zgody. Nie ustawiaj automatycznej publikacji po merge.
 
