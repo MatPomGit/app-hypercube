@@ -22,4 +22,7 @@ Testy wykonuj w izolowanym środowisku, z minimalnymi uprawnieniami i bez ujawni
 
 ## Kontrola publicznej witryny
 
-CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` oraz `python scripts/validate_pages.py --site-dir site`. Sprawdza zgodność kodu z bieżącym SHA `pull_request.head.sha` (lub SHA zdarzenia push); poprawny test PR nie jest testem konfiguracji GitHub Pages ani zgodą na publikację.
+CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` oraz `python scripts/validate_pages.py --site-dir build/site`. Sprawdza zgodność kodu z bieżącym SHA `pull_request.head.sha` (lub SHA zdarzenia push); poprawny test PR nie jest testem konfiguracji GitHub Pages ani zgodą na publikację.
+
+## Plan testów Web (NOT_RUN)
+Macierz szczegółowa w [planie MVP](implementation.md). Testy domenowe są niezależne od Three.js; testy Chromium/Firefox uruchamiają faktyczny zbudowany frontend. Testy scaffold nie zastępują żadnego z tych dowodów. Przyszłe badania chronometrii wymagają osobnego pomiaru fizycznego ekspozycji i wejścia; test syntetyczny potwierdza jedynie logikę.

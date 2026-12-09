@@ -27,6 +27,19 @@ class ContractTests(unittest.TestCase):
         )
         return destination
 
+    def template_fixture(self, destination: Path) -> Path:
+        """A pristine initializer input, independent of this app's metadata."""
+        root = self.fixture(destination)
+        manifest_path = root / "config/component.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["component_id"] = "REPLACE_APP_ID"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        state_path = root / "PROJECT_STATE.yaml"
+        state = yaml.safe_load(state_path.read_text(encoding="utf-8"))
+        state["component_id"] = "REPLACE_COMPONENT_ID"
+        state_path.write_text(yaml.safe_dump(state, sort_keys=False), encoding="utf-8")
+        return root
+
     def test_scaffold_passes(self):
         self.assertEqual([], check(ROOT, "scaffold"))
 
@@ -173,17 +186,14 @@ class ContractTests(unittest.TestCase):
         })
         config_path.write_text(json.dumps(comp), encoding="utf-8")
         citation_path = root / "CITATION.cff"
-        citation_path.write_text(
-            citation_path.read_text(encoding="utf-8")
-            .replace('title: "REPLACE_APP_TITLE"', 'title: "Example"'),
-            encoding="utf-8",
-        )
+        citation = yaml.safe_load(citation_path.read_text(encoding="utf-8"))
+        citation["title"] = comp["display_name"]
+        citation_path.write_text(yaml.safe_dump(citation, sort_keys=False), encoding="utf-8")
         state = root / "PROJECT_STATE.yaml"
-        state.write_text(state.read_text(encoding="utf-8")
-                         .replace("REPLACE_COMPONENT_ID", "app-example")
-                         .replace("REPLACE_OWNER", "Mateusz Pomianek")
-                         .replace("release_status: not_released", "release_status: ready"),
-                         encoding="utf-8")
+        state_data = yaml.safe_load(state.read_text(encoding="utf-8"))
+        state_data.update(component_id=comp["component_id"], owner=comp["owner"],
+                          release_status="ready")
+        state.write_text(yaml.safe_dump(state_data, sort_keys=False), encoding="utf-8")
         (root / "LICENSE").write_text(
             "MIT License\n\nCopyright 2026 Mateusz Pomianek\n\n"
             "Permission is hereby granted, free of charge, to any person obtaining a "
@@ -264,7 +274,7 @@ class ContractTests(unittest.TestCase):
     def test_initializer_idempotent_and_coherent(self):
         from init_app import initialise
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.fixture(Path(tmp))
+            root = self.template_fixture(Path(tmp))
             args = (root, "app-e4-fixture", "App E4 Fixture", "Mateusz Pomianek",
                     "https://github.com/MatPomGit/app-e4-fixture", "desktop", "Python 3.12")
             initialise(*args)
@@ -287,7 +297,7 @@ class ContractTests(unittest.TestCase):
         import os
         from init_app import initialise
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.fixture(Path(tmp))
+            root = self.template_fixture(Path(tmp))
             paths = (
                 "config/component.json", "PROJECT_STATE.yaml", "CITATION.cff",
                 "README.md", "mkdocs.yml", "site/index.md",
@@ -319,7 +329,7 @@ class ContractTests(unittest.TestCase):
     def test_initializer_does_not_change_files_when_staging_fails(self):
         from init_app import initialise
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.fixture(Path(tmp))
+            root = self.template_fixture(Path(tmp))
             before = (root / "config/component.json").read_bytes()
             args = (root, "app-e4-staging", "App Stage", "Mateusz Pomianek",
                     "https://github.com/MatPomGit/app-e4-staging",
@@ -333,7 +343,7 @@ class ContractTests(unittest.TestCase):
     def test_initializer_does_not_overwrite_existing_component(self):
         from init_app import initialise
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.fixture(Path(tmp))
+            root = self.template_fixture(Path(tmp))
             args = (root, "app-first", "First", "Mateusz Pomianek",
                     "https://github.com/MatPomGit/app-first", "desktop", "Python 3.12")
             initialise(*args)
@@ -353,8 +363,9 @@ class ContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
             p = root / "CITATION.cff"
-            p.write_text(p.read_text(encoding="utf-8").replace(
-                'title: "REPLACE_APP_TITLE"', 'title: "Mismatched"'), encoding="utf-8")
+            citation = yaml.safe_load(p.read_text(encoding="utf-8"))
+            citation["title"] = "Mismatched"
+            p.write_text(yaml.safe_dump(citation, sort_keys=False), encoding="utf-8")
             self.assertIn("CITATION: title/manifest mismatch", check(root))
 
     def test_release_unsupported_spdx_rejected(self):

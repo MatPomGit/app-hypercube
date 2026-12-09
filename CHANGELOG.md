@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: skonfigurowano metadane Hypercube Explorer (profil Web); opracowano architekturę, plan MVP i projekt protokołu MR01. Kod użytkowy oraz walidacja pomiarowa pozostają do wykonania.
+
 - 2026-11-29: doprecyzowano ARCHITECTURE.md, polecenia agentów i limity dokumentacji.
 
 - 2026-11-29: ROADMAP M0–M7, obliczanie postępu i walidacja CI.
