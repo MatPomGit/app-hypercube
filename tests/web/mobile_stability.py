@@ -100,7 +100,7 @@ def stability(browser, url):
     def configure_10d():
         page.locator("#reset").click()
         page.locator("#dimension").select_option("10")
-        page.locator("#planes input").evaluate_all("(nodes) => nodes.forEach(n => n.checked=true)")
+        page.locator("#planes input").evaluate_all("(nodes) => { nodes.forEach(n => n.checked=true); nodes[0].dispatchEvent(new Event('change', {bubbles:true})); }")
         check(page.locator("#planes input:checked").count() == 45, "all 45 rotation planes")
         check(page.locator("#angle").input_value() == "25", "initial angle")
         check(page.locator("#play").get_attribute("aria-pressed") == "false", "paused reference state")
