@@ -1,30 +1,18 @@
 # Hypercube Explorer: architektura
 
-**Projekt 1.0.0 | 2026-12-09 | E4.0 | PARTIAL.** Stan kodu: zaimplementowany silnik domenowy; renderer i UI planowane. Baza: 7451d95cb972640612d29d27ed389af634c252ab. Zakres: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1). Aplikacja webowa do eksploracji geometrii nD i w kolejnych wydaniach do badań poznania przestrzennego.
+**Projekt 1.1.0 | 2026-12-09 | E4.0 | IMPLEMENTED / NOT_VERIFIED.** Explorer w Draft PR #2; Mental Rotation Lab pozostaje planowany. [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1).
 
-## Granice systemu
-Przeglądarka pobiera statyczny pakiet HTML/CSS/JS. Obliczenia i interakcja zachodzą lokalnie. Brak planowanego backendu, kont i telemetrii. Eksperymenty w przyszłości zapisują dane wyłącznie lokalnie; nie kierują ich do GitHub Pages. Repozytorium posiada kod aplikacji i publiczne kontrakty; odrębne repozytoria badawcze przypinają wersję lub SHA. Nie kopiujemy bibliotek ani implementacji do projektów badawczych.
+Przeglądarka pobiera statyczne HTML, CSS i natywne ES modules. Brak backendu, kont i telemetrii w MVP; brak zewnętrznych zależności runtime. Obliczenia i interakcja lokalne. Projekt badawczy przypina wydanie lub SHA. Dane uczestników poza MVP i repozytorium.
 
-## Docelowe moduły
 ```text
-UI Explorer -> geometry nD -> rotation nD -> projection 3D -> renderer
-UI Lab (później) -> protocol + trial engine -> ten sam pipeline
-trial engine -> local persistence -> versioned export
+Explorer UI -> geometry nD -> rotations -> projection 3D -> camera -> Canvas 2D
+Future Lab -> protocol + trial engine -> same geometry pipeline
+Future trial engine -> local persistence -> versioned export
 ```
-Zależności jednokierunkowe: geometria i projekcja nie importują DOM, Three.js ani zegara. Renderer konsumuje zweryfikowane współrzędne 3D, nie zmienia struktury nD. Warstwa UI posiada stan interakcji. Lab używa tego samego silnika, lecz własnego zamrożonego stanu sesji; ustawienia Explorer nie modyfikują prób.
 
-TypeScript, Three.js, Vite bez frameworka UI; WebGL2; wersje i lockfile zostaną ustalone przy implementacji. Testy TypeScript i przeglądarkowe, istniejące walidatory Python pozostają obowiązkowe. Kod w src/web/, testy w tests/. Nie dodajemy zależności, backendu ani abstrakcji przed ich wykorzystaniem.
+Domena nie importuje DOM, renderera ani zegara. Renderer konsumuje współrzędne 3D; ekranowa kamera jest ortogonalna. UI posiada stan interakcji. Lab otrzyma odrębny zamrożony stan sesji. Zmiana z planowanego Three.js/Vite na natywne moduły i Canvas wynika z KISS oraz niedostępności npm; [ADR-0004](docs/adr/0004-native-wireframe.md) jest propozycją do przeglądu. Node wyłącznie dla testów, Python dla kontroli repozytorium. Brak bundlera.
 
-## Zakres MVP 0.1.0
-Hipersześciany 2–10D, start 4D, projekcja ortogonalna/perspektywiczna, wybrane płaszczyzny rotacji, animacja, pauza, reset, kamera i czytelne statystyki. Przy błędzie WebGL wyświetlić komunikat. Pierwsze wydanie nie zbiera danych uczestników i nie zawiera eksperymentu.
+## MVP
+Hipersześciany 2–10D; start 4D; ortogonalne/perspektywiczne redukcje nD; wybrane płaszczyzny w określonej kolejności; wspólny kąt i prędkość; animacja, pauza, reset, kamera i statystyki. Wireframe, brak wypełnionych brył, brak pomiarów. Brak Canvas 2D powoduje jawny komunikat. Aplikacja działa przez HTTP(S); obsługa file:// nie jest deklarowana.
 
-## Szczegóły
-- [Komponenty](docs/architecture/components.md)
-- [Przepływ danych](docs/architecture/data-flow.md)
-- [Wdrożenie](docs/architecture/deployment.md)
-- [Kontrakty](docs/contracts.md)
-- [Specyfikacja eksperymentu](docs/mental-rotation.md)
-- [Model zagrożeń](docs/security/threat-model.md)
-- [Runbook](docs/runbook.md)
-
-Moduły geometrii, rotacji i projekcji mają testy jednostkowe; wynik exact HEAD pozostaje do odczytu. Renderer i Lab pozostają planowane. Publikacja i zmiany ustawień GitHub wymagają odrębnej autoryzacji.
+[Komponenty](docs/architecture/components.md), [przepływy](docs/architecture/data-flow.md), [wdrożenie](docs/architecture/deployment.md), [kontrakty](docs/contracts.md), [MR01](docs/mental-rotation.md), [zagrożenia](docs/security/threat-model.md), [runbook](docs/runbook.md). Testy nowego HEAD oczekują na wynik; publikacja i ustawienia GitHub wymagają odrębnej autoryzacji.

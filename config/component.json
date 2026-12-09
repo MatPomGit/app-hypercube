@@ -11,7 +11,7 @@
   "platforms": [
     "web"
   ],
-  "runtime": "Browser (WebGL2; planned)",
+  "runtime": "Browser (ES modules, Canvas 2D)",
   "interface_types": [
     "web"
   ],
@@ -21,8 +21,8 @@
   "export_contract": "config/events.schema.json",
   "equipment_refs": [],
   "hardware_required": false,
-  "data_classification": "unassessed",
-  "network_egress": "unassessed",
+  "data_classification": "none (Explorer MVP; research data not implemented)",
+  "network_egress": "same-origin static resources only (design; verification pending)",
   "repository_url": "https://github.com/MatPomGit/app-hypercube",
   "documentation_url": "https://github.com/MatPomGit/app-hypercube",
   "dependency_lockfiles": [],

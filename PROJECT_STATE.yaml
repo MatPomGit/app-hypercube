@@ -11,9 +11,10 @@ device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: validate_geometry_and_implement_web_renderer
+next_action: verify_exact_head_browser_and_domain_tests
 blockers:
-  - web_renderer_and_build_not_implemented
+  - web_runtime_validation_pending
+  - pages_artifact_integration_pending
   - run_exact_head_validators
   - gate_unenforced_main
   - security_contact_not_configured

@@ -5,5 +5,5 @@ Repozytoria prywatne i Github Packages mają odrębne reguły uwierzytelniania. 
 Repozytoria nadrzędne `arc-*` powinny odczytywać zdalny HEAD każdej zależności w trybie audytu bieżącego, ale odtwarzać badanie `msc-*` na historycznie przypiętych wersjach.
 Wymagana osobna weryfikacja licencji SDK, modeli i assetów, także Unity oraz rozszerzeń natywnych.
 
-## Docelowy profil Web (proposed)
-TypeScript, Three.js, Vite, test runner i Playwright; Node LTS tylko na etapie budowy/testów. Wersje i integralność lockfile ustalić podczas E4 na podstawie zweryfikowanej dostępności, kompatybilności i licencji; npm ci bez globalnej instalacji. Brak przypiętych zależności Web na etapie E3. Brak CDN w artefakcie i zewnętrznych usług runtime.
+## Profil Web MVP
+Natywne moduły ES i Canvas 2D; brak pakietów npm i lockfile (NOT_APPLICABLE). Node 22.16.0 wyłącznie do testów domenowych; Python i przypięte requirements-ci.txt do walidacji szkieletu. Chrome/Chromium dostarczony przez środowisko CI, wersja raportowana przez smoke. Firefox do odrębnej kwalifikacji. [ADR-0004](adr/0004-native-wireframe.md) uzasadnia zmianę wcześniejszego stosu. Weryfikacja zależności i licencji przed wydaniem pozostaje obowiązkowa.

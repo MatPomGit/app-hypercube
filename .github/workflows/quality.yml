@@ -56,4 +56,6 @@ jobs:
         with:
           node-version: '22.16.0'
       - name: Test n-dimensional geometry and projection
-        run: node --experimental-strip-types --test tests/web/geometry.test.mjs
+        run: node --test tests/web/*.test.mjs
+      - name: Smoke static Explorer in Chromium
+        run: python tests/web/smoke_browser.py

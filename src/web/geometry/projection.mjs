@@ -1,12 +1,11 @@
-import { assertDimension, assertPoint } from "./hypercube.ts";
+import { assertDimension, assertPoint } from "./hypercube.mjs";
 
-export type ProjectionMode = "orthographic" | "perspective";
 
 /** For a unit hypercube, R²=n. With k=n-3 perspective reductions,
  * d²>kR² guarantees that all intermediate points remain in front of the camera.
  * The maximum reduced radius satisfies 1/R_next² >= 1/R² - 1/d².
  */
-export function defaultProjectionDistance(dimension: number): number {
+export function defaultProjectionDistance(dimension) {
   assertDimension(dimension);
   return Math.sqrt(dimension * Math.max(1, dimension - 2)) + 1;
 }
@@ -15,8 +14,8 @@ export function defaultProjectionDistance(dimension: number): number {
  * Throws RangeError for invalid input, points on/behind the camera, or overflow.
  */
 export function project(
-  point: ArrayLike<number>, mode: ProjectionMode, distance?: number,
-): Float64Array {
+  point, mode, distance,
+) {
   assertPoint(point);
   if (mode !== "orthographic" && mode !== "perspective") {
     throw new RangeError("Unknown projection mode");

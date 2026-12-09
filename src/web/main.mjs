@@ -1,0 +1,117 @@
+import { generateHypercube } from "./geometry/hypercube.mjs";
+import { rotationPlanes } from "./geometry/rotation.mjs";
+import { createRenderer } from "./rendering/wireframe.mjs";
+
+const byId = id => document.getElementById(id);
+const ui = Object.fromEntries(["scene","dimension","projection","planes","angle","angle-value",
+  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status"].map(id=>[id,byId(id)]));
+const axisNames = ["X","Y","Z","W","V","U","T","S","R","Q"];
+const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
+const wrap = x => ((x+180)%360+360)%360-180;
+let cube, renderer, angle = 25, playing = false, frame = 0, last = null, drag = null;
+
+function status(message, error=false) {
+  ui.status.textContent = message;
+  ui.status.dataset.error = String(error);
+}
+function stop() {
+  playing = false; last = null;
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+  ui.play.textContent = "Play"; ui.play.setAttribute("aria-pressed","false");
+}
+function selectDimension(n) {
+  cube = generateHypercube(n);
+  ui.planes.replaceChildren();
+  for (const [i,j] of rotationPlanes(n)) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox"; box.dataset.i = String(i); box.dataset.j = String(j);
+    box.checked = i === 0 && j === (n >= 4 ? 3 : 1);
+    label.append(box, axisNames[i]+axisNames[j]); ui.planes.append(label);
+  }
+  ui.counts.textContent = n+"D · "+cube.vertices.length+" vertices · "+cube.edges.length+" edges";
+}
+function render() {
+  if (!renderer || !cube) return;
+  const rotations = Array.from(ui.planes.querySelectorAll("input:checked"),box => ({
+    i:Number(box.dataset.i),j:Number(box.dataset.j),angle:angle*Math.PI/180
+  }));
+  ui.angle.value = String(Math.round(angle));
+  ui["angle-value"].value = Math.round(angle)+"°";
+  try {
+    renderer.draw(cube,rotations,{
+      mode:ui.projection.value,yaw:Number(ui.yaw.value),pitch:Number(ui.pitch.value),
+      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked
+    });
+    status("Ready");
+  } catch (error) {
+    stop(); status(error instanceof Error ? error.message : "Rendering failed",true);
+  }
+}
+function tick(time) {
+  frame = 0;
+  if (!playing) return;
+  if (last !== null) angle = (angle+Math.min((time-last)/1000,0.1)*Number(ui.speed.value))%360;
+  last = time;
+  render();
+  if (playing) frame = requestAnimationFrame(tick);
+}
+function play() {
+  if (!renderer || playing) return;
+  playing=true; last=null;
+  ui.play.textContent="Pause"; ui.play.setAttribute("aria-pressed","true");
+  frame=requestAnimationFrame(tick);
+}
+function reset() {
+  stop(); angle=25;
+  ui.dimension.value="4"; ui.projection.value="perspective"; ui.speed.value="30";
+  ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
+  ui.colors.checked=true; ui.points.checked=true;
+  selectDimension(4); render();
+}
+for(let n=2;n<=10;n++){
+  const option=document.createElement("option");option.value=String(n);option.textContent=n+"D";
+  ui.dimension.append(option);
+}
+ui.dimension.addEventListener("change",()=>{stop();angle=25;selectDimension(Number(ui.dimension.value));render()});
+ui.planes.addEventListener("change",render);
+ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});
+for(const id of ["projection","yaw","pitch","zoom","colors","points"])ui[id].addEventListener("input",render);
+ui.play.addEventListener("click",()=>playing?stop():play());
+ui.reset.addEventListener("click",reset);
+function orbit(dx,dy) {
+  ui.yaw.value=String(Math.round(wrap(Number(ui.yaw.value)+dx)));
+  ui.pitch.value=String(Math.round(clamp(Number(ui.pitch.value)+dy,-89,89)));render();
+}
+function zoomBy(delta){
+  ui.zoom.value=String(clamp(Number(ui.zoom.value)+delta,0.5,3));render();
+}
+ui.scene.addEventListener("pointerdown",e=>{
+  if(e.button!==0 || drag)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};ui.scene.setPointerCapture(e.pointerId);
+});
+ui.scene.addEventListener("pointermove",e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  orbit((e.clientX-drag.x)*0.5,(e.clientY-drag.y)*0.5);
+  drag.x=e.clientX;drag.y=e.clientY;
+});
+for(const name of ["pointerup","pointercancel","lostpointercapture"])ui.scene.addEventListener(name,e=>{
+  if(drag?.id===e.pointerId)drag=null;
+});
+ui.scene.addEventListener("wheel",e=>{e.preventDefault();zoomBy(e.deltaY<0?0.1:-0.1)},{passive:false});
+ui.scene.addEventListener("keydown",e=>{
+  const moves={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]};
+  if(Object.hasOwn(moves,e.key)){e.preventDefault();orbit(...moves[e.key]);}
+  else if(["+","=","-"].includes(e.key)){e.preventDefault();zoomBy(e.key==="-"?-0.1:0.1);}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+try {
+  renderer=createRenderer(ui.scene);
+  reset();
+  if(typeof ResizeObserver==="function")new ResizeObserver(render).observe(ui.scene);
+  else window.addEventListener("resize",render);
+} catch(error) {
+  stop(); ui.play.disabled=true; ui.reset.disabled=true;
+  status(error instanceof Error ? error.message : "Canvas unavailable",true);
+}

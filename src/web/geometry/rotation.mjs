@@ -1,21 +1,16 @@
-import { assertDimension, assertPoint } from "./hypercube.ts";
+import { assertDimension, assertPoint } from "./hypercube.mjs";
 
-export interface PlaneRotation {
-  readonly i: number;
-  readonly j: number;
-  readonly angle: number;
-}
 
-export function rotationPlanes(dimension: number): readonly (readonly [number, number])[] {
+export function rotationPlanes(dimension) {
   assertDimension(dimension);
-  const planes: [number, number][] = [];
+  const planes = [];
   for (let i = 0; i < dimension; i++) {
     for (let j = i + 1; j < dimension; j++) planes.push([i, j]);
   }
   return planes;
 }
 
-function assertRotation(rotation: PlaneRotation, dimension: number): void {
+function assertRotation(rotation, dimension) {
   const { i, j, angle } = rotation;
   if (!Number.isInteger(i) || !Number.isInteger(j) || i < 0 || j >= dimension || i >= j ||
       !Number.isFinite(angle)) {
@@ -24,7 +19,7 @@ function assertRotation(rotation: PlaneRotation, dimension: number): void {
 }
 
 /** Apply rotations in array order, returning a new point. */
-export function rotate(point: ArrayLike<number>, rotations: readonly PlaneRotation[]): Float64Array {
+export function rotate(point, rotations) {
   assertPoint(point);
   const result = Float64Array.from(point);
   for (const rotation of rotations) {

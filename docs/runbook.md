@@ -1,26 +1,27 @@
 # Runbook
 
-Status NOT_CONFIGURED / PLANNED. Repozytorium zawiera silnik domenowy; nie ma uruchamialnego Explorer.
+Status: IMPLEMENTED / NOT_VERIFIED, NOT_DEPLOYED.
 
-## Obecne kontrole
-W izolowanym środowisku z przypiętymi requirements-ci.txt:
+## Lokalny Explorer
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory src/web
+```
+Otworzyć http://127.0.0.1:8000/. Zatrzymać Ctrl+C. Bez npm, kont i serwera aplikacyjnego. Przy błędzie modułu użyć HTTP(S), nie file://. Przy braku Canvas 2D użyć zgodnej przeglądarki. Przy problemie projekcji reset przywraca ustawienia domyślne. W 10D obraz może być gęsty; dostępne kolorowanie osi i wyłączanie punktów.
+
+## Walidacja
 ```sh
 python scripts/validate_repository.py --phase scaffold
 python scripts/validate_documentation.py
 python scripts/validate_pages.py
 python scripts/roadmap_progress.py
 python -m unittest discover -s tests -v
+node --test tests/web/*.test.mjs
+python tests/web/smoke_browser.py
 ```
-Wyniki należy raportować z dokładnym SHA. Przykład CLI szablonu jest syntetyczny, nie jest smoke aplikacji.
+Node 22.16.0, Python z przypiętymi wymaganiami walidatora w izolacji, zainstalowany Chrome/Chromium. Smoke pod prefiksem projektu; test Firefox i rozszerzony runtime pozostają do wykonania. Nie uruchamiać niezaufanego kodu na stałym hoście. Raportować exact SHA; wynik poprzedniego CI nie potwierdza nowego HEAD.
 
-## Testy geometrii
-Node 22.16.0 bez instalacji npm: `node --experimental-strip-types --test tests/web/geometry.test.mjs`. CI wykonuje to polecenie na exact HEAD. Brak wyniku CI oznacza NOT_RUN lub stan w toku.
+## Przyszły Lab
+Brak zbierania danych w MVP. Po implementacji Lab błąd zapisu zatrzymuje pomiar; eksport lokalny, brak pomiarów w logach repozytorium, retencja według zatwierdzonego protokołu.
 
-## Po implementacji
-Przewidywane polecenia z katalogu manifestu Web: npm ci, npm run dev, npm run build, npm test, testy Playwright; konkretne skrypty i wersje udokumentować po implementacji. Nie instalować globalnie, nie korzystać z płatnego compute. Diagnostyka: brak WebGL2 -> komunikat i zakończenie renderera; błąd projekcji -> jawny stan i możliwość resetu; błąd build -> sprawdzić lockfile i wersje. Test w rzeczywistej przeglądarce i kontrola sieci. Przy zmianie wymiaru i zamknięciu widoku zwalniać nieużywane zasoby GPU.
-
-## Przyszłe sesje Lab
-Brak miejsca w IndexedDB lub błąd transakcji -> zatrzymać pomiar, zachować już zapisane dane i zgłosić stan; eksport tylko lokalnie. Nie usuwać danych automatycznie po awarii, nie wysyłać logów z pomiarami do repo. Przed aktualizacją aplikacji zakończyć aktywną sesję. Retencja i usuwanie według zatwierdzonego protokołu.
-
-## Publikacja i rollback
-Patrz [wdrożenie](architecture/deployment.md), [Pages](pages.md), [wydania](releases.md). Na etapie projektu rollback oznacza pozostawienie main bez zmian. R3: nie publikować i nie zmieniać ustawień bez odrębnej zgody. GATE_UNENFORCED / HOLD: brak wymuszonej ochrony main na bazowym SHA. Nie scalać do czasu spełnienia bramek. Prywatny kanał bezpieczeństwa do konfiguracji przed wydaniem.
+## Publikacja
+[Wdrożenie](architecture/deployment.md), [Pages](pages.md), [wydania](releases.md). Obecnie MkDocs buduje stronę informacyjną, nie Explorer. R3: nie publikować i nie zmieniać ustawień bez odrębnej zgody. GATE_UNENFORCED / HOLD: brak wymuszonej ochrony main. Prywatny kanał bezpieczeństwa do konfiguracji. Rollback przez pozostawienie main bez zmian.

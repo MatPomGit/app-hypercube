@@ -1,19 +1,17 @@
 # Komponenty i interfejsy
 
-Status: PARTIAL. Pierwsze trzy moduły istnieją; renderer i UI są planowane. Testy exact HEAD oczekują na wynik CI.
+Status: IMPLEMENTED / NOT_VERIFIED na etapie E4.0.
 
-| Ścieżka w src/web/ | Odpowiedzialność | Granica |
-| --- | --- | --- |
-| geometry/hypercube.ts | Topologia i współrzędne | Czyste funkcje |
-| geometry/rotation.ts | Rotacje Givensa | Czyste funkcje |
-| geometry/projection.ts | Redukcja nD do 3D | Wynik albo jawny błąd |
-| rendering/ (planowane) | Bufory linii/punktów, kamera | Three.js/WebGL2 |
-| main.ts, style.css (planowane) | Stan Explorer i kontrolki | DOM, pętla animacji |
+| Ścieżka w src/web/ | Odpowiedzialność |
+| --- | --- |
+| geometry/hypercube.mjs | Topologia i współrzędne Float64 |
+| geometry/rotation.mjs | Rotacje Givensa, składanie w kolejności tablicy |
+| geometry/projection.mjs | Redukcja nD -> 3D, jawny RangeError |
+| rendering/wireframe.mjs | Kamera 3D, Canvas 2D, ścieżki krawędzi |
+| index.html, main.mjs, style.css | Stan Explorer, kontrolki i animacja |
 
-Tworzyć katalogi dopiero przy implementacji. Dane domenowe float64, renderowanie float32 po kontroli skończoności. Wierzchołki według indeksu bitowego; krawędzie generowane tylko dla bitu zerowego. 10D: 1024 wierzchołki i 5120 krawędzi. Geometria źródłowa jest niezmienna; bufor projekcji aktualizowany bez ponownego tworzenia topologii. Rotacja w płaszczyźnie i,j: xi'=cos(a)xi−sin(a)xj; xj'=sin(a)xi+cos(a)xj; pozostałe współrzędne bez zmian. Kolejność składania jawna. Animacja liczona względem orientacji bazowej i czasu, nie przez kumulację błędów w wierzchołkach. Zmiana wymiaru resetuje orientację i nieprawidłowe płaszczyzny; reset przywraca deterministyczny stan. Zegar animacji nie stanowi zegara pomiarowego.
+Wierzchołki według indeksu bitowego; krawędzie generowane tylko dla bitu zerowego. 10D: 1024 wierzchołki i 5120 krawędzi. Geometria źródłowa niezmienna podczas transformacji. Rotacja i,j: xi'=cos(a)xi−sin(a)xj; xj'=sin(a)xi+cos(a)xj. Każda klatka liczona od wierzchołków bazowych i bieżącego kąta. Zmiana wymiaru resetuje płaszczyzny, kąt i pauzuje animację. Reset przywraca 4D i domyślne kontrolki.
 
-Projekcja ortogonalna: pierwsze trzy współrzędne po rotacji (dla 2D z=0). Perspektywiczna: kolejne redukcje ostatniego wymiaru k aż do 3D, mnożnik d/(d−x_k), d>0, kontrola mianownika i skończoności na każdym kroku. Domyślnie d=sqrt(n·max(1,n−2))+1, co dla promienia sqrt(n) gwarantuje d²>(n−3)n przy kolejnych redukcjach; wartości spoza dziedziny zwracają jawny błąd, nie NaN i nie ciche klamrowanie. Kamera 3D jest niezależna od projekcji nD.
+Projekcja ortogonalna odrzuca osie >3, dla 2D z=0. Perspektywiczna redukuje ostatnią oś k przez d/(d−x_k), z kontrolą dziedziny i skończoności; d=sqrt(n·max(1,n−2))+1 dla jednostkowego hipersześcianu. Kamera ekranowa ortogonalna z yaw/pitch/zoom, niezależna od nD. Skala oparta na górnym ograniczeniu promienia zamiast automatycznej zmiany przy każdym obrocie. Bufor Canvas ograniczony do 4096 px na oś, DPR <=2. Krawędzie grupowane według osi, punkty opcjonalne. Wymiary wysokie mogą być gęste wizualnie. Ukrycie karty zatrzymuje animację; brak zegara eksperymentalnego.
 
-Testy: liczebności, stopnie, unikalność i Hamming=1 dla 2..10; ortogonalność i zachowanie norm/długości z tolerancją 1e-9 dla jednostkowych współrzędnych float64; kąty 0/90/180°, składanie, odwracanie, przypadki 2D, osobliwości i niepoprawne wejście. Smoke Chromium i Firefox: zmiana wymiaru, rotacja, projekcja, pauza, reset, resize, klawiatura i błąd WebGL. Testy domenowe dodane w tests/web/geometry.test.mjs; CI na nowym HEAD oczekuje. Smoke przeglądarkowy NOT_RUN.
-
-Późniejsze moduły Lab: generator bodźców, protokół i randomizacja, automat prób, zegar, trwały zapis i eksport. Szczegóły w [specyfikacji](../mental-rotation.md). Sprzęt, VR i analityka rozbudowana poza MVP.
+Testy: tests/web/geometry.test.mjs, rendering.test.mjs oraz smoke_browser.py. Oczekują na exact HEAD. Firefox i fizyczna chronometria pozostają do weryfikacji. Przyszłe moduły Lab w [specyfikacji](../mental-rotation.md); brak sprzętu, VR i analityki w MVP.

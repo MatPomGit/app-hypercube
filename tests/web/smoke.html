@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Explorer smoke</title></head>
+<body><p id="result">PENDING</p><iframe id="app" width="1000" height="700"></iframe>
+<script>
+const frame=document.getElementById("app"),result=document.getElementById("result");
+const check=(condition,message)=>{if(!condition)throw Error(message)};
+frame.addEventListener("load",()=>{
+  try{
+    const w=frame.contentWindow,d=frame.contentDocument,el=id=>d.getElementById(id);
+    const set=(id,value,event="input")=>{el(id).value=value;el(id).dispatchEvent(new w.Event(event,{bubbles:true}))};
+    check(el("status").textContent==="Ready","initial rendering: "+el("status").textContent);
+    check(el("dimension").value==="4" && el("counts").textContent.includes("16 vertices") && el("counts").textContent.includes("32 edges"),"initial dimension");
+    const canvas=el("scene"),capture=()=>canvas.toDataURL();
+    const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+    check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
+    const before=capture();set("angle","110");check(before!==capture(),"rotation changes render");
+    const perspective=capture();set("projection","orthographic");check(perspective!==capture(),"projection changes render");
+    set("dimension","5","change");check(el("counts").textContent.includes("80 edges"),"5D topology");
+    set("dimension","10","change");check(el("counts").textContent.includes("5120 edges"),"10D topology");
+    check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");
+    check(el("status").textContent==="Ready","10D rendering");
+    el("play").click();check(el("play").getAttribute("aria-pressed")==="true","play");
+    el("play").click();check(el("play").getAttribute("aria-pressed")==="false","pause");
+    el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
+    const yaw=Number(el("yaw").value);canvas.dispatchEvent(new w.KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));
+    check(Number(el("yaw").value)===yaw+5,"keyboard orbit");
+    check(el("status").textContent==="Ready","final render");
+    result.textContent="PASS";
+  }catch(error){result.textContent="FAIL: "+error.message}
+},{once:true});
+frame.src="/app-hypercube/";
+</script></body></html>

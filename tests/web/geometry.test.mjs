@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateHypercube } from "../../src/web/geometry/hypercube.ts";
-import { rotate, rotationPlanes } from "../../src/web/geometry/rotation.ts";
-import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.ts";
+import { generateHypercube } from "../../src/web/geometry/hypercube.mjs";
+import { rotate, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
+import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
 const nearPoint = (a, b) => {
