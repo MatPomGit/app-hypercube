@@ -46,9 +46,9 @@ jobs:
       - name: Validate public Pages content and boundary
         run: python scripts/validate_pages.py
       - name: Build isolated Pages without deployment
-        run: python -m mkdocs build --strict
+        run: python -m mkdocs build --strict --site-dir build/docs-preview
       - name: Audit rendered public Pages
-        run: python scripts/validate_pages.py --site-dir build/site
+        run: python scripts/validate_pages.py --site-dir build/docs-preview
       - name: Run unit, smoke and negative tests
         run: python -m unittest discover -s tests -v
       - name: Set up Node for pure geometry tests
@@ -61,5 +61,18 @@ jobs:
         run: |
           python scripts/build_web.py
           python scripts/build_web.py --check
+      - name: Build and verify production Pages candidate (dry-run)
+        run: |
+          python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
+          python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
       - name: Smoke static Explorer in Chrome and Firefox
-        run: python tests/web/smoke_browser.py --artifact build/web
+        run: python tests/web/smoke_browser.py --artifact build/site
+      - name: Upload exact tested candidate and manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: explorer-pages-candidate
+          path: |
+            build/pages.tar
+            build/pages-evidence.json
+          if-no-files-found: error
+          retention-days: 7

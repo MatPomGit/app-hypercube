@@ -41,11 +41,23 @@ frame.addEventListener("load",async()=>{
     check(Number(el("yaw").value)===yaw+5,"keyboard orbit");
     const zoom=Number(el("zoom").value);canvas.dispatchEvent(new w.KeyboardEvent("keydown",{key:"+",bubbles:true}));
     check(Number(el("zoom").value)>zoom,"keyboard zoom");
+    check(!d.querySelector("aside").inert,"controls enabled");
+    const oldYaw=Number(el("yaw").value);
+    const capturePointer=canvas.setPointerCapture;
+    canvas.setPointerCapture=()=>{};
+    canvas.dispatchEvent(new w.PointerEvent("pointerdown",{pointerId:7,pointerType:"touch",button:0,clientX:10,clientY:20}));
+    canvas.dispatchEvent(new w.PointerEvent("pointermove",{pointerId:7,pointerType:"touch",clientX:40,clientY:20}));
+    canvas.dispatchEvent(new w.PointerEvent("pointercancel",{pointerId:7,pointerType:"touch"}));
+    check(Number(el("yaw").value)!==oldYaw,"touch orbit");
+    const cancelledYaw=el("yaw").value;
+    canvas.dispatchEvent(new w.PointerEvent("pointermove",{pointerId:7,pointerType:"touch",clientX:90,clientY:20}));
+    check(el("yaw").value===cancelledYaw,"cancelled pointer");
+    canvas.setPointerCapture=capturePointer;
     const originalWidth=canvas.width;frame.width="390";
     await until(()=>canvas.width!==originalWidth,"canvas resize");
     check(d.documentElement.scrollWidth<=w.innerWidth+1,"narrow layout overflow");
     check(el("status").textContent==="Ready","final render");
-    const allowed=new Set(["style.css","main.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
+    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
     const resources=w.performance.getEntriesByType("resource");
     const loaded=new Set();
     for(const entry of resources){

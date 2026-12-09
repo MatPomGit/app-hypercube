@@ -99,7 +99,7 @@ ui.scene.addEventListener("pointermove",e=>{
 for(const name of ["pointerup","pointercancel","lostpointercapture"])ui.scene.addEventListener(name,e=>{
   if(drag?.id===e.pointerId)drag=null;
 });
-ui.scene.addEventListener("wheel",e=>{e.preventDefault();zoomBy(e.deltaY<0?0.1:-0.1)},{passive:false});
+ui.scene.addEventListener("wheel",e=>{if(document.activeElement!==ui.scene)return;e.preventDefault();zoomBy(e.deltaY<0?0.1:-0.1)},{passive:false});
 ui.scene.addEventListener("keydown",e=>{
   const moves={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]};
   if(Object.hasOwn(moves,e.key)){e.preventDefault();orbit(...moves[e.key]);}
@@ -109,9 +109,11 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
 try {
   renderer=createRenderer(ui.scene);
   reset();
+  document.querySelector("aside").inert=false;
   if(typeof ResizeObserver==="function")new ResizeObserver(render).observe(ui.scene);
   else window.addEventListener("resize",render);
 } catch(error) {
   stop(); ui.play.disabled=true; ui.reset.disabled=true;
+  document.querySelector("aside").inert=true;
   status(error instanceof Error ? error.message : "Canvas unavailable",true);
 }
