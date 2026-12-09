@@ -41,3 +41,6 @@ Po niezależnym review i autoryzowanym merge sprawdzić exact main SHA, wymagane
 
 ## Pierwsza publikacja
 Właściciel 2026-12-09 polecił natychmiastową publikację. CI main 48421367910: oba joby PASS, tar SHA-256 68dd7ac08fc1c0ad4078c0df0c5c0b77ce98a4912c8ccd2642948ae669705dec. Wąski wyjątek pages-initial.yml dotyczy tylko tych samych bajtów, wymaga aktualnego main, obu kontroli, odbudowy i porównania manifestu, environment github-pages oraz atestacji. Zmienione pakiety zachowują standardowy preflight. Brak ochrony main oraz potwierdzenia kanału bezpieczeństwa pozostają jawne; ustawienia nie zostały zmienione. Rollback pierwszej publikacji: wycofanie Pages przez właściciela. Status publicznego runtime należy potwierdzić po rzeczywistym deploy.
+
+## Kandydat 0.2.0 (pierwsza iteracja)
+Sprawdzić domyślny shaded 4D, przełączenie wireframe, osiem komórek, siatkę i legendę; 6D–10D tylko wireframe. Przekroje i widoki równoległe oczekują implementacji. Produkcja 0.1.0 wdrożona w run 48423991484; niezależny publiczny runtime niepotwierdzony. Nowy digest wymaga oddzielnej zgody.

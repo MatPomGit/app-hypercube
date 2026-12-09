@@ -19,3 +19,6 @@ output{float:right;color:#9edbff;font-variant-numeric:tabular-nums}.note{margin-
 @media(max-width:760px){body{padding:.65rem}main{grid-template-columns:1fr}canvas{height:48vh;min-height:260px}}
 
 footer{font-size:.85rem;color:#b1bfce}footer a{color:#9edbff}aside[inert]{opacity:.75}
+
+[hidden]{display:none!important}.axis-legend{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}.axis{font-size:.85rem;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:.1rem .35rem}
+.axis-0{color:#7dd3fc}.axis-1{color:#c4b5fd}.axis-2{color:#5eead4}.axis-3{color:#fbbf24}.axis-4{color:#f9a8d4}.axis-5{color:#a3e635}.axis-6{color:#fb923c}.axis-7{color:#93c5fd}.axis-8{color:#e9d5ff}.axis-9{color:#fca5a5}

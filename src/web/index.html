@@ -12,16 +12,21 @@
   <header><h1>Hypercube Explorer</h1><p>Explore geometry in 2–10 dimensions</p></header>
   <main>
     <section class="view" aria-label="Geometry visualization">
-      <canvas id="scene" tabindex="0" aria-label="Wireframe. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas>
+      <canvas id="scene" tabindex="0" aria-label="Geometry projection. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas>
       <p id="counts" class="counts" aria-live="polite"></p>
+      <p id="view-description" class="note"></p>
+      <div id="legend" aria-label="Edge axis colors" class="axis-legend"></div>
       <p id="hint">Drag to orbit; on touch screens, swipe horizontally or use camera sliders. Focus the canvas to zoom with the wheel. Keyboard: arrow keys, + / −.</p>
       <p id="status" role="status">Starting geometry. If this message persists, reload using a current browser.</p>
     </section>
     <aside aria-label="Explorer controls" inert>
       <div class="field"><label for="dimension">Dimension</label><select id="dimension"></select></div>
+      <div class="field"><label for="view-mode">Visualization</label><select id="view-mode"></select></div>
+      <div class="field" id="cell-field" hidden><label for="cell">Cell (fixed original coordinate)</label><select id="cell"></select></div>
+      <label class="toggle"><input id="grid" type="checkbox" checked> Projected XY reference grid</label>
       <div class="field"><label for="projection">nD projection</label><select id="projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></div>
       <p class="note">Projection drops or perspectively reduces extra axes; for 2D and 3D both modes coincide. Edges can overlap. Selected planes share one angle and are applied in displayed order.</p>
-      <fieldset><legend>Rotation planes (in displayed order)</legend><div id="planes" class="planes"></div></fieldset>
+      <fieldset><legend>nD rotation planes (in displayed order)</legend><div id="planes" class="planes"></div></fieldset>
       <div class="field"><label for="angle">Angle <output id="angle-value" for="angle"></output></label><input id="angle" type="range" min="0" max="360" step="1" value="25"></div>
       <div class="field"><label for="speed">Speed (degrees/s)</label><input id="speed" type="range" min="5" max="120" step="5" value="30"></div>
       <div class="buttons"><button id="play" type="button" aria-pressed="false">Play</button><button id="reset" type="button">Reset</button></div>
