@@ -23,10 +23,16 @@ frame.addEventListener("load",async()=>{
     const canvas=el("scene"),capture=()=>canvas.toDataURL();
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
     check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
+    check(el("view-mode").value==="shaded","default shaded");
+    const shaded=capture();set("view-mode","wireframe");check(shaded!==capture(),"shading visible");
+    set("view-mode","cell");check(!el("cell-field").hidden,"cell controls visible");
+    const cell=capture();set("cell","7");check(cell!==capture(),"cell selection changes render");
+    set("view-mode","shaded");const grid=capture();el("grid").click();check(grid!==capture(),"reference grid toggle");el("grid").click();
     const before=capture();set("angle","110");check(before!==capture(),"rotation changes render");
     const perspective=capture();set("projection","orthographic");check(perspective!==capture(),"projection changes render");
     set("dimension","5","change");check(el("counts").textContent.includes("80 edges"),"5D topology");
     set("dimension","10","change");check(el("counts").textContent.includes("5120 edges"),"10D topology");
+    check(el("view-mode").value==="wireframe" && el("view-mode").options.length===1,"10D mode bound");
     check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");
     check(el("status").textContent==="Ready","10D rendering");
     el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");

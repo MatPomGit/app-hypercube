@@ -1,11 +1,11 @@
 import { generateHypercube } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
-import { createRenderer } from "./rendering/wireframe.mjs";
+import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries(["scene","dimension","projection","planes","angle","angle-value",
-  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status"].map(id=>[id,byId(id)]));
-const axisNames = ["X","Y","Z","W","V","U","T","S","R","Q"];
+  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-field","legend","view-description"].map(id=>[id,byId(id)]));
+const cache=new Map();
 const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
 const wrap = x => ((x+180)%360+360)%360-180;
 let cube, renderer, angle = 25, playing = false, frame = 0, last = null, drag = null;
@@ -21,7 +21,17 @@ function stop() {
   ui.play.textContent = "Play"; ui.play.setAttribute("aria-pressed","false");
 }
 function selectDimension(n) {
-  cube = generateHypercube(n);
+  if(!cache.has(n))cache.set(n,generateHypercube(n));
+  cube=cache.get(n);
+  ui["view-mode"].replaceChildren();
+  const modes=[["wireframe","Wireframe"]];
+  if(n<=5)modes.push(["shaded","Shaded faces"]);
+  if(n===4)modes.push(["cell","Cell explorer"]);
+  for(const [value,name] of modes){const o=document.createElement("option");o.value=value;o.textContent=name;ui["view-mode"].append(o);}
+  ui["view-mode"].value=n<=5?"shaded":"wireframe";
+  ui.cell.value="0";
+  ui.legend.replaceChildren();
+  for(let i=0;i<n;i++){const item=document.createElement("span");item.className="axis axis-"+i;item.textContent=axisNames[i];ui.legend.append(item);}
   ui.planes.replaceChildren();
   for (const [i,j] of rotationPlanes(n)) {
     const label = document.createElement("label");
@@ -37,12 +47,17 @@ function render() {
   const rotations = Array.from(ui.planes.querySelectorAll("input:checked"),box => ({
     i:Number(box.dataset.i),j:Number(box.dataset.j),angle:angle*Math.PI/180
   }));
+  const view=ui["view-mode"].value;
+  ui["cell-field"].hidden=view!=="cell";
+  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Shading describes projected depth.":view==="cell"?"Selected 3D cell of the tesseract.":"Edge structure.");
+  if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
+  ui.legend.hidden=!ui.colors.checked;
   ui.angle.value = String(Math.round(angle));
   ui["angle-value"].value = Math.round(angle)+"°";
   try {
     renderer.draw(cube,rotations,{
       mode:ui.projection.value,yaw:Number(ui.yaw.value),pitch:Number(ui.pitch.value),
-      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked
+      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view,grid:ui.grid.checked,cell:Number(ui.cell.value)
     });
     status("Ready");
   } catch (error) {
@@ -67,17 +82,18 @@ function reset() {
   stop(); angle=25;
   ui.dimension.value="4"; ui.projection.value="perspective"; ui.speed.value="30";
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
-  ui.colors.checked=true; ui.points.checked=true;
+  ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=true;
   selectDimension(4); render();
 }
 for(let n=2;n<=10;n++){
   const option=document.createElement("option");option.value=String(n);option.textContent=n+"D";
   ui.dimension.append(option);
 }
+for(let i=0;i<8;i++){const o=document.createElement("option");o.value=String(i);o.textContent=axisNames[i>>1]+" = "+(i%2?"+1":"−1");ui.cell.append(o);}
 ui.dimension.addEventListener("change",()=>{stop();angle=25;selectDimension(Number(ui.dimension.value));render()});
 ui.planes.addEventListener("change",render);
 ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});
-for(const id of ["projection","yaw","pitch","zoom","colors","points"])ui[id].addEventListener("input",render);
+for(const id of ["projection","yaw","pitch","zoom","colors","points","view-mode","grid","cell"])ui[id].addEventListener("input",render);
 ui.play.addEventListener("click",()=>playing?stop():play());
 ui.reset.addEventListener("click",reset);
 function orbit(dx,dy) {

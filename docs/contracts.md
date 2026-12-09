@@ -14,3 +14,6 @@ Kanoniczny eksport JSON wersjonowany; CSV stanowi pochodną tabelę prób. Nie d
 - Zapis transakcyjny: kompletna próba i odpowiadające zdarzenia mają spójny status po awarii; odmowa zapisu zatrzymuje sesję z komunikatem; brak cichej utraty. Eksport z lokalnego snapshotu, wersjonowane jednostki i null, bez formuł CSV z nieufnych wartości.
 
 Nie zapisywać nazwisk ani adresów. Dane badawcze poza repozytorium. Zbieranie wymaga zatwierdzonego protokołu i zasad ochrony danych. Szczegóły [MR01](mental-rotation.md). Testy kontraktu przyszłego Lab: NOT_RUN.
+
+## Rozszerzenie 0.2.0 (kandydat)
+`rotatePoints(points, rotations, dimension)` zachowuje kolejność i wynik `rotate`, kompilując współczynniki na klatkę. `squareFaces(n)` zwraca parę osi i cztery indeksy w cyklu bitowym; `tesseractCells()` zwraca osiem komórek z osią, znakiem i indeksami. Cieniowanie ograniczone do 5D. Przekroje i multi-view pozostają planowane.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateHypercube } from "../../src/web/geometry/hypercube.mjs";
-import { rotate, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
+import { generateHypercube, squareFaces, tesseractCells } from "../../src/web/geometry/hypercube.mjs";
+import { rotate, rotatePoints, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
@@ -97,4 +97,28 @@ test("G02/P01: invalid input and singular projection fail explicitly", () => {
   assert.throws(() => project([1, 2, 3], "bad"), RangeError);
   for (const d of [0, -1, Infinity, NaN]) assert.throws(() => project([1, 2, 3, 1], "perspective", d), RangeError);
   for (const w of [3, 4, 3 - 1e-13]) assert.throws(() => project([1, 2, 3, w], "perspective", 3), RangeError);
+});
+
+test("batch rotation preserves scalar contract and input",()=>{
+  for(let n=2;n<=10;n++){
+    const {vertices}=generateHypercube(n),rotations=rotationPlanes(n).map(([i,j],k)=>({i,j,angle:k*0.19})),original=vertices.map(p=>Array.from(p));
+    assert.deepEqual(rotatePoints(vertices,rotations,n),vertices.map(p=>rotate(p,rotations)));
+    assert.deepEqual(vertices.map(p=>Array.from(p)),original);
+  }
+  assert.throws(()=>rotatePoints([[1,2]],[],3),RangeError);
+});
+for(let n=2;n<=10;n++)test(n+"D square faces",()=>{
+  const faces=squareFaces(n),keys=new Set();
+  assert.equal(faces.length,n*(n-1)/2*2**(n-2));
+  for(const {vertices,axes} of faces){
+    assert.equal(new Set(vertices).size,4);assert.ok(vertices.every(v=>v>=0&&v<2**n));
+    const key=[...vertices].sort((a,b)=>a-b).join(",");assert.ok(!keys.has(key));keys.add(key);
+    for(let i=0;i<4;i++)assert.equal(vertices[i]^vertices[(i+1)%4],1<<axes[i%2]);
+  }
+});
+test("eight cubic cells and shared faces",()=>{
+  const cells=tesseractCells(),{edges}=generateHypercube(4),faces=squareFaces(4);
+  assert.equal(cells.length,8);
+  for(const cell of cells){const v=new Set(cell.vertices);assert.equal(v.size,8);assert.equal(edges.filter(e=>e.every(x=>v.has(x))).length,12);assert.equal(faces.filter(f=>f.vertices.every(x=>v.has(x))).length,6);}
+  for(const f of faces)assert.equal(cells.filter(c=>f.vertices.every(v=>c.vertices.includes(v))).length,2);
 });

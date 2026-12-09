@@ -1,62 +1,71 @@
 import { defaultProjectionDistance, project } from "../geometry/projection.mjs";
-import { rotate } from "../geometry/rotation.mjs";
+import { rotatePoints } from "../geometry/rotation.mjs";
+import { squareFaces, tesseractCells } from "../geometry/hypercube.mjs";
 
-const palette = ["#7dd3fc","#c4b5fd","#5eead4","#fbbf24","#f9a8d4",
-  "#a3e635","#fb923c","#93c5fd","#e9d5ff","#fca5a5"];
-const radians = degrees => degrees * Math.PI / 180;
-
-/** Orthographic 3D camera; fixed scale across orientations in a dimension. */
-export function screenPoint(xyz, yaw, pitch, scale, width, height) {
-  const [x,y,z] = xyz;
-  const a = radians(yaw), b = radians(pitch);
-  const u = Math.cos(a)*x + Math.sin(a)*z;
-  const w = -Math.sin(a)*x + Math.cos(a)*z;
-  const v = Math.cos(b)*y - Math.sin(b)*w;
-  return [width/2 + scale*u, height/2 - scale*v];
+export const axisNames=["X","Y","Z","W","V","U","T","S","R","Q"];
+const palette=["#7dd3fc","#c4b5fd","#5eead4","#fbbf24","#f9a8d4","#a3e635","#fb923c","#93c5fd","#e9d5ff","#fca5a5"];
+const radians=d=>d*Math.PI/180;
+function camera(yaw,pitch,scale,width,height){
+  const a=radians(yaw),b=radians(pitch),ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+  return ([x,y,z])=>{const u=ca*x+sa*z,w=-sa*x+ca*z,v=cb*y-sb*w;return [width/2+scale*u,height/2-scale*v,scale*(sb*y+cb*w)];};
 }
-export function radiusBound(n, mode) {
-  if (mode === "orthographic" || n <= 3) return Math.sqrt(n);
-  const d = defaultProjectionDistance(n);
-  return Math.sqrt(n / (1 - (n-3)*n/(d*d)));
+export function screenPoint(xyz,yaw,pitch,scale,width,height){return camera(yaw,pitch,scale,width,height)(xyz).slice(0,2);}
+export function radiusBound(n,mode){
+  if(mode==="orthographic"||n<=3)return Math.sqrt(n);
+  const d=defaultProjectionDistance(n);return Math.sqrt(n/(1-(n-3)*n/(d*d)));
 }
-
-/** Renderer owns no experiment state. Canvas backing store is bounded. */
-export function createRenderer(canvas) {
-  const ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) throw new Error("Canvas 2D is unavailable in this browser.");
-  function draw(cube, rotations, options) {
-    const rect = canvas.getBoundingClientRect();
-    const width = Math.max(1, rect.width), height = Math.max(1, rect.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2, 4096/width, 4096/height);
-    const pixelWidth = Math.max(1, Math.round(width*dpr));
-    const pixelHeight = Math.max(1, Math.round(height*dpr));
-    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-    ctx.setTransform(pixelWidth/width,0,0,pixelHeight/height,0,0);
-    ctx.fillStyle = "#10151d";
-    ctx.fillRect(0,0,width,height);
-    const scale = Math.min(width,height)*0.43*options.zoom/radiusBound(cube.dimension, options.mode);
-    const points = cube.vertices.map(point =>
-      screenPoint(project(rotate(point, rotations), options.mode), options.yaw, options.pitch, scale,width,height));
-    if (points.some(point => !point.every(Number.isFinite))) throw new RangeError("Invalid screen coordinates");
-    ctx.lineWidth = cube.dimension <= 6 ? 1.4 : 0.75;
-    ctx.globalAlpha = cube.dimension <= 6 ? 0.85 : 0.36;
-    // One path per axis rather than one stroke per edge.
-    const paths = Array.from({length: options.colors ? cube.dimension : 1}, () => new Path2D());
-    for (const [a,b] of cube.edges) {
-      const axis = options.colors ? Math.log2(a ^ b) : 0;
-      paths[axis].moveTo(...points[a]); paths[axis].lineTo(...points[b]);
+/** Approximate painter order and two-sided lighting of projected faces. */
+export function faceOrder(faces,points){
+  return faces.flatMap(face=>{
+    const p=face.vertices.map(i=>points[i]),a=p[1].map((v,i)=>v-p[0][i]),b=p[3].map((v,i)=>v-p[0][i]);
+    const normal=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=Math.hypot(...normal);
+    if(norm<1e-8||Math.abs(normal[2])<1e-8)return [];
+    return [{face,p,depth:p.reduce((sum,v)=>sum+v[2],0)/4,light:Math.abs((normal[0]*0.3-normal[1]*0.4+normal[2]*0.866)/norm)}];
+  }).sort((a,b)=>a.depth-b.depth);
+}
+function segment(path,a,b){path.moveTo(a[0],a[1]);path.lineTo(b[0],b[1]);}
+function reference(ctx,toScreen,n,bound){
+  const extent=Math.max(1,bound)*0.85;
+  ctx.lineWidth=1;ctx.strokeStyle="#334155";ctx.globalAlpha=0.65;ctx.beginPath();
+  for(let i=-4;i<=4;i++){const t=i*extent/4;segment(ctx,toScreen([t,-extent,0]),toScreen([t,extent,0]));segment(ctx,toScreen([-extent,t,0]),toScreen([extent,t,0]));}
+  ctx.stroke();ctx.globalAlpha=0.9;ctx.font="12px system-ui";
+  for(let i=0;i<Math.min(n,3);i++){const a=[0,0,0],b=[0,0,0];a[i]=-extent;b[i]=extent;const end=toScreen(b);ctx.strokeStyle=palette[i];ctx.fillStyle=palette[i];ctx.beginPath();segment(ctx,toScreen(a),end);ctx.stroke();ctx.fillText(axisNames[i],end[0]+4,end[1]-4);}
+  ctx.globalAlpha=1;
+}
+export function createRenderer(canvas){
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx)throw new Error("Canvas 2D is unavailable in this browser.");
+  let cachedCube=null,faces=null,cells=null;
+  function draw(cube,rotations,options){
+    if(cachedCube!==cube){cachedCube=cube;faces=null;cells=null;}
+    const rect=canvas.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
+    const dpr=Math.min(window.devicePixelRatio||1,2,4096/width,4096/height);
+    const pw=Math.max(1,Math.round(width*dpr)),ph=Math.max(1,Math.round(height*dpr));
+    if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
+    ctx.setTransform(pw/width,0,0,ph/height,0,0);ctx.fillStyle="#10151d";ctx.fillRect(0,0,width,height);
+    const bound=radiusBound(cube.dimension,options.mode),scale=Math.min(width,height)*0.43*options.zoom/bound;
+    const toScreen=camera(options.yaw,options.pitch,scale,width,height);
+    const points=rotatePoints(cube.vertices,rotations,cube.dimension).map(p=>toScreen(project(p,options.mode)));
+    if(points.some(p=>!p.every(Number.isFinite)))throw new RangeError("Invalid screen coordinates");
+    if(options.grid)reference(ctx,toScreen,cube.dimension,bound);
+    const shaded=options.view==="shaded"&&cube.dimension<=5,cellMode=options.view==="cell"&&cube.dimension===4;
+    let selected=null;
+    if(cellMode){cells??=tesseractCells();const cell=cells[options.cell??0];if(!cell)throw new RangeError("Invalid cell selection");selected=new Set(cell.vertices);}
+    if(shaded||cellMode){
+      faces??=squareFaces(cube.dimension);
+      const visible=selected?faces.filter(f=>f.vertices.every(v=>selected.has(v))):faces;
+      for(const {face,p,light} of faceOrder(visible,points)){
+        ctx.fillStyle=options.colors?palette[face.axes[0]]:"#b9c9de";ctx.globalAlpha=(cellMode?0.25:0.12)+0.20*light;
+        ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<4;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill();
+      }
     }
-    paths.forEach((path,axis) => {
-      ctx.strokeStyle = options.colors ? palette[axis] : "#cbd5e1";
-      ctx.stroke(path);
-    });
-    ctx.globalAlpha = 1;
-    if (options.points) {
-      ctx.fillStyle = "#e5eaf0";
-      const size = cube.dimension <= 6 ? 3 : 1.5;
-      for (const [x,y] of points) ctx.fillRect(x-size/2,y-size/2,size,size);
-    }
+    ctx.lineWidth=cube.dimension<=6?1.4:0.75;
+    const paths=Array.from({length:options.colors?cube.dimension:1},()=>new Path2D()),muted=new Path2D();
+    for(const [a,b] of cube.edges){const axis=options.colors?Math.log2(a^b):0;segment(selected&&!(selected.has(a)&&selected.has(b))?muted:paths[axis],points[a],points[b]);}
+    if(selected){ctx.globalAlpha=0.20;ctx.strokeStyle="#aab8c7";ctx.stroke(muted);}
+    ctx.globalAlpha=cube.dimension<=6?0.85:0.36;
+    paths.forEach((p,axis)=>{ctx.strokeStyle=options.colors?palette[axis]:"#cbd5e1";ctx.stroke(p);});ctx.globalAlpha=1;
+    if(options.points){ctx.fillStyle="#e5eaf0";const size=cube.dimension<=6?3:1.5;for(let i=0;i<points.length;i++){if(selected&&!selected.has(i))continue;const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);}}
   }
   return {draw};
 }

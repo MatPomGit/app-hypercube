@@ -35,6 +35,9 @@
 - [ ] M7.2 Odbiorca odtwarza główny scenariusz z przypiętego artefaktu
 
 ## Kolejność zakresów
-0.1.0 Explorer; 0.2.0 generator bodźców; 0.3.0 MR01 3D; 0.4.0 4D/5D; 0.5.0 trening; 0.6.0 analiza i eksport (podstawowy eksport już wymagany przy MR01); kolejne integracje po walidacji. Zakresy robocze, nie wydane wersje. Publikacja Pages oddzielna od merge. Praca z uczestnikami wymaga uprzednich zgód, niezależnie od technicznego wydania.
+0.1.0 Explorer; 0.2.0 wizualizacja nD; 0.3.0 generator bodźców; 0.4.0 MR01 3D; 0.5.0 4D/5D; 0.6.0 trening; 0.7.0 analiza i eksport (podstawowy eksport już wymagany przy MR01); kolejne integracje po walidacji. Zakresy robocze, nie wydane wersje. Publikacja Pages oddzielna od merge. Praca z uczestnikami wymaga uprzednich zgód, niezależnie od technicznego wydania.
 
 Warunki wydania Explorer 0.1.0: [HC-01–HC-06](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7567230499). Stan dowodów w PR, bez oznaczania planu Lab jako wykonanego.
+
+## Rozszerzenie Explorer 0.2.0
+V01/V02/V05: siatka, legenda, cieniowane ściany i komórki; pierwsza iteracja, CI oczekuje. V03/V04: przekroje i multi-view do wykonania. V06/V07: regresja i kwalifikacja po pełnej implementacji. Szczegóły: [E3](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7568719817).

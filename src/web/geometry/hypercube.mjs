@@ -29,3 +29,20 @@ export function generateHypercube(dimension) {
   }
   return { dimension, vertices, edges };
 }
+
+/** Square faces in cyclic vertex order, with exactly two free axes. */
+export function squareFaces(n) {
+  assertDimension(n);
+  const faces=[];
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    const a=1<<i,b=1<<j;
+    for(let k=0;k<2**n;k++)if(!(k&(a|b)))faces.push({axes:[i,j],vertices:[k,k|a,k|a|b,k|b]});
+  }
+  return faces;
+}
+export function tesseractCells(){
+  return Array.from({length:8},(_,id)=>{
+    const axis=id>>1,sign=id%2?1:-1;
+    return {axis,sign,vertices:Array.from({length:16},(_,i)=>i).filter(i=>Boolean(i&(1<<axis))===(sign===1))};
+  });
+}

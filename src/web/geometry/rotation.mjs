@@ -18,20 +18,22 @@ function assertRotation(rotation, dimension) {
   }
 }
 
-/** Apply rotations in array order, returning a new point. */
-export function rotate(point, rotations) {
+function compile(rotations,dimension){
+  return rotations.map(r=>{assertRotation(r,dimension);return {i:r.i,j:r.j,c:Math.cos(r.angle),s:Math.sin(r.angle)};});
+}
+function apply(point,compiled){
   assertPoint(point);
-  const result = Float64Array.from(point);
-  for (const rotation of rotations) {
-    assertRotation(rotation, point.length);
-    const { i, j, angle } = rotation;
-    const c = Math.cos(angle), s = Math.sin(angle);
-    const x = result[i], y = result[j];
-    result[i] = c * x - s * y;
-    result[j] = s * x + c * y;
-    if (!Number.isFinite(result[i]) || !Number.isFinite(result[j])) {
-      throw new RangeError("Rotation overflow");
-    }
+  const result=Float64Array.from(point);
+  for(const {i,j,c,s} of compiled){
+    const x=result[i],y=result[j];
+    result[i]=c*x-s*y;result[j]=s*x+c*y;
+    if(!Number.isFinite(result[i])||!Number.isFinite(result[j]))throw new RangeError("Rotation overflow");
   }
   return result;
+}
+export function rotate(point,rotations){assertPoint(point);return apply(point,compile(rotations,point.length));}
+export function rotatePoints(points,rotations,dimension){
+  assertDimension(dimension);
+  const compiled=compile(rotations,dimension);
+  return points.map(p=>{if(p.length!==dimension)throw new RangeError("Inconsistent point dimension");return apply(p,compiled);});
 }
