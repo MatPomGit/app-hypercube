@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: potwierdzono smoke Chrome i Firefox na HEAD d9c6b23; dodano deterministyczną budowę i weryfikację statycznego pakietu Explorer, testy negatywne i smoke z tego samego pakietu. Bez zmian polityki Pages i bez publikacji.
+
 - 2026-12-09: rozszerzono smoke do Chrome/Firefox z lokalnym raportem, kontrolą animacji, pauzy, rozmiaru okna i zasobów; preferencja systemowego Chrome po awarii sandboxa Chromium. Dodano test braku Canvas, ograniczono powtarzanie komunikatów live region i wprowadzono ścisłą listę plików pakietu testowego.
 
 - 2026-12-09: dodano statyczny Explorer z natywnymi modułami ES i Canvas 2D, kamerą 3D, kontrolkami rotacji, projekcji, animacji i wymiaru. Zastąpiono TypeScript w domenie równoważnymi modułami JS bez duplikacji; brak zależności npm. Dodano testy kamery i smoke Chromium. Publikacja i walidacja pozostają odrębne.

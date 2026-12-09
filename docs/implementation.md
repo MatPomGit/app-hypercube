@@ -9,7 +9,7 @@
 | T03 | Silnik hipersześcianu i rotacji | Zaimplementowano, migracja TS do JS |
 | T04 | Projekcje i testy graniczne | Zaimplementowano, migracja TS do JS |
 | T05 | Canvas, kamera i UI Explorer | Zaimplementowano |
-| T06 | Testy i CI | Node i smoke Chrome/Firefox rozszerzone; wyniki exact HEAD oczekują; integracja Pages nadal do wykonania |
+| T06 | Testy i CI | Chrome/Firefox PASS na poprzednim HEAD; nowy statyczny pakiet i regresja oczekują na CI |
 | T07 | Dokumentacja, niezależny review | Dokumentacja zaktualizowana; review NOT_RUN |
 
 ## Macierz
@@ -17,3 +17,6 @@ G01: liczebności i topologia n=2..10. G02: rotacje, norma/długości, ortogonal
 
 ## DoD
 Walidacja exact HEAD, niezależna recenzja i właściwa zgoda. Brak pomiarów uczestników. GATE_UNENFORCED / HOLD przed merge, kanał bezpieczeństwa do konfiguracji. R3: publikacja, ustawienia repo i release wyłącznie po osobnej autoryzacji.
+
+## Dowód E5
+HEAD d9c6b23ea063d41fe239bc889cdc56f68d132367: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890. 93 testy Python, 33 Node, Chrome 158.0.8127.88 i Firefox 161.0 PASS. Walidatory scaffold i Pages PASS. Weryfikacja pakietu kandydującego build/web na nowym HEAD oczekuje. Nie zmieniono polityki witryny ani ustawień publikacji.

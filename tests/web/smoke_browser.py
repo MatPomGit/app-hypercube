@@ -7,32 +7,16 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import sys
 from threading import Event, Thread
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-# Candidate static app files only; this is not the GitHub Pages publication policy.
-APP_FILES = (
-    "index.html", "style.css", "main.mjs", "geometry/hypercube.mjs",
-    "geometry/rotation.mjs", "geometry/projection.mjs", "rendering/wireframe.mjs",
-)
+sys.path.insert(0, str(ROOT / "scripts"))
+from build_web import APP_FILES, build, verify
 
-def stage_app(destination):
-    source = ROOT / "src/web"
-    actual = set()
-    for path in source.rglob("*"):
-        if path.is_symlink() or not (path.is_dir() or path.is_file()):
-            raise ValueError(f"Unexpected source entry: {path.relative_to(source)}")
-        if path.is_file():
-            actual.add(path.relative_to(source).as_posix())
-    if actual != set(APP_FILES):
-        raise ValueError(f"Static package mismatch: {sorted(actual ^ set(APP_FILES))}")
-    for name in APP_FILES:
-        target = destination / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / name, target)
 
-def run_browser(kind):
+def run_browser(kind, artifact=None):
     names = ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser") if kind == "chromium" else ("firefox",)
     browser = next((p for name in names if (p := shutil.which(name))), None)
     if browser is None:
@@ -41,7 +25,13 @@ def run_browser(kind):
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        stage_app(root / "app-hypercube")
+        destination = root / "app-hypercube"
+        if artifact is None:
+            build(ROOT / "src/web", destination)
+        else:
+            verify(ROOT / "src/web", artifact)
+            shutil.copytree(artifact, destination)
+            verify(ROOT / "src/web", destination)
         shutil.copyfile(ROOT / "tests/web/smoke.html", root / "smoke.html")
         profile = root / "browser-profile"
         profile.mkdir()
@@ -123,9 +113,10 @@ def run_browser(kind):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=("chromium", "firefox", "all"), default="all")
+    parser.add_argument("--artifact", type=Path, help="Verified candidate directory")
     args = parser.parse_args()
     kinds = ("chromium", "firefox") if args.browser == "all" else (args.browser,)
-    results = [run_browser(kind) for kind in kinds]
+    results = [run_browser(kind, args.artifact) for kind in kinds]
     if not all(results):
         raise SystemExit(1)
 

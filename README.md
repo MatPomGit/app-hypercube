@@ -8,12 +8,14 @@ Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześci
 ```sh
 python -m http.server 8000 --bind 127.0.0.1 --directory src/web
 ```
-Otwórz http://127.0.0.1:8000/ w przeglądarce. Nie wymaga instalacji aplikacji. Moduły potrzebują HTTP(S), nie file://. Zatrzymanie: Ctrl+C. GitHub Pages pozostaje do odrębnej integracji i zatwierdzenia.
+Otwórz http://127.0.0.1:8000/ w przeglądarce. Nie wymaga instalacji aplikacji. Moduły potrzebują HTTP(S), nie file://. Zatrzymanie: Ctrl+C. Kandydat do statycznego hostingu powstaje w build/web; aktualna polityka GitHub Pages i zgoda na publikację pozostają odrębne.
 
 ## Testy
 ```sh
 node --test tests/web/*.test.mjs
-python tests/web/smoke_browser.py
+python scripts/build_web.py
+python scripts/build_web.py --check
+python tests/web/smoke_browser.py --artifact build/web
 ```
 Wymagany Node 22.16.0 oraz Chrome/Chromium i Firefox do testów, nie do korzystania z hostowanej aplikacji. Dodatkowe kontrole Python w [runbook](docs/runbook.md). [Architektura](ARCHITECTURE.md), [kontrakty](docs/contracts.md), [roadmapa](ROADMAP.md), [plan MVP](docs/implementation.md).
 

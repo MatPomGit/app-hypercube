@@ -1,18 +1,18 @@
 # ROADMAP
 
-**Plan 1.2.0 | 2026-12-09.** Hypercube Explorer. Zadania: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1); wydania: Milestones. SemVer niezależny od M0–M7. Zaznacz [x] wyłącznie po zweryfikowaniu kryterium, dodając ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Sam link nie dowodzi wykonania. Raport: `python scripts/roadmap_progress.py`. Stan scaffold.
+**Plan 1.3.0 | 2026-12-09.** Hypercube Explorer. Zadania: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1); wydania: Milestones. SemVer niezależny od M0–M7. Zaznacz [x] wyłącznie po zweryfikowaniu kryterium, dodając ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Sam link nie dowodzi wykonania. Raport: `python scripts/roadmap_progress.py`. MVP Explorer zweryfikowany na poprzednim HEAD; nowy pakiet kandydujący oczekuje na CI.
 
 ## M0 Koncepcja
-- [ ] M0.1 Uzgodniono cel, odbiorców i zakres
-- [ ] M0.2 Uzgodniono kryteria akceptacji MVP
+- [x] M0.1 Uzgodniono cel, odbiorców i zakres | evidence: https://github.com/MatPomGit/app-hypercube/issues/1
+- [x] M0.2 Uzgodniono kryteria akceptacji MVP | evidence: https://github.com/MatPomGit/app-hypercube/issues/1
 
 ## M1 Architektura
-- [ ] M1.1 Walidacja struktury przechodzi
-- [ ] M1.2 Wskazano istniejące interfejsy, właściciela kontraktu oraz piny zależności LIB, jeśli są używane
+- [x] M1.1 Walidacja struktury przechodzi | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890
+- [x] M1.2 Wskazano istniejące interfejsy, właściciela kontraktu oraz piny zależności LIB, jeśli są używane | evidence: https://github.com/MatPomGit/app-hypercube/pull/2
 
 ## M2 MVP
-- [ ] M2.1 Działa Explorer 2D–10D z rotacją i projekcją
-- [ ] M2.2 Smoke rzeczywistego MVP przechodzi w Chromium i Firefox
+- [x] M2.1 Działa Explorer 2D–10D z rotacją i projekcją | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890
+- [x] M2.2 Smoke rzeczywistego MVP przechodzi w Chromium i Firefox | evidence: https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890
 
 ## M3 Implementacja
 - [ ] M3.1 Zaimplementowano MR01 3D i później 4D/5D zgodnie z wersjonowanym kontraktem
