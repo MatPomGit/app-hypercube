@@ -6,3 +6,5 @@ Rejestr urządzeń pomiarowych i kontraktów: `MatPomGit/research-autopilot/cata
 Rejestr komputerów i sieci: `MatPomGit/homeserver-infra/docs/infrastructure/network/`.
 Dla adapterów zachowaj `equipment_id`, typ/wersję SDK, jednostki, współrzędne, źródła timestampów, kalibrację, parametry i status pomiarowy.
 Numer seryjny jest właściwością kanonicznego, kontrolowanego rejestru; nie publikuj go w publicznej dokumentacji bez decyzji właściciela.
+
+Explorer 0.1.0: stan wizualizacji jest ulotny, bez kont, telemetrii, danych uczestników, zapisu lokalnego i zewnętrznych połączeń aplikacji. CSP ogranicza zasoby do same-origin i blokuje connect-src. Hosting GitHub może przetwarzać standardowe dane żądań HTTP niezależnie od aplikacji. Audyt finalnego pakietu wymaga exact SHA.

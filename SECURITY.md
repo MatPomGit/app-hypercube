@@ -1,6 +1,6 @@
 # Bezpieczeństwo i zgłaszanie podatności
 
-**Status: SCAFFOLD / CONTACT_NOT_CONFIGURED.** Właściciel i prywatny kanał raportowania podatności: **REPLACE_CONTACT**. Placeholder **nie jest** działającym adresem, dyżurem ani obietnicą odpowiedzi. Zanim aplikacja przyjmie zewnętrznych użytkowników lub dane, skonfiguruj realny, prywatny kanał i zweryfikuj jego obsługę.
+**Status: SCAFFOLD / CONTACT_NOT_CONFIGURED.** Prywatny kanał raportowania podatności: **oczekuje na potwierdzenie właściciela**. Zalecana opcja: GitHub Security → Report a vulnerability po włączeniu private vulnerability reporting i potwierdzeniu odbioru przez właściciela. Aktualnie dostępność kanału pozostaje niepotwierdzona; zgłoszenia wrażliwe wymagają prywatnego kanału. Zanim aplikacja przyjmie zewnętrznych użytkowników lub dane, skonfiguruj realny, prywatny kanał i zweryfikuj jego obsługę.
 
 ## Jak zgłaszać problem
 

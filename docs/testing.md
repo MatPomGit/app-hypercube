@@ -24,8 +24,11 @@ Testy wykonuj w izolowanym środowisku, z minimalnymi uprawnieniami i bez ujawni
 
 CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` oraz `python scripts/validate_pages.py --site-dir build/site`. Sprawdza zgodność kodu z bieżącym SHA `pull_request.head.sha` (lub SHA zdarzenia push); poprawny test PR nie jest testem konfiguracji GitHub Pages ani zgodą na publikację.
 
-## Testy Web (nowe CI oczekuje)
-Macierz szczegółowa w [planie MVP](implementation.md). Testy domenowe są niezależne od DOM; smoke Chrome/Firefox uruchamia faktyczny statyczny pakiet w izolowanym profilu. Sprawdza obraz, animację/pauzę, reset, projekcję, zmianę wymiaru, klawiaturę, responsywność i zasoby. Pakiet testowy ma ścisłą listę plików; nie jest artefaktem zatwierdzonym do publikacji. Nie wyłącza się sandboxa. Testy scaffold nie zastępują żadnego z tych dowodów. Przyszłe badania chronometrii wymagają osobnego pomiaru fizycznego ekspozycji i wejścia; test syntetyczny potwierdza jedynie logikę.
+## Testy Web
+Macierz szczegółowa w [planie MVP](implementation.md). Testy domenowe są niezależne od DOM; smoke Chrome/Firefox uruchamia faktyczny statyczny pakiet w izolowanym profilu. Sprawdza obraz, animację/pauzę, reset, projekcję, zmianę wymiaru, klawiaturę, responsywność i zasoby. Smoke produkcyjnego kandydata używa build/site z jawną listą plików; wynik nie autoryzuje publikacji. Nie wyłącza się sandboxa. Testy scaffold nie zastępują żadnego z tych dowodów. Przyszłe badania chronometrii wymagają osobnego pomiaru fizycznego ekspozycji i wejścia; test syntetyczny potwierdza jedynie logikę.
 
 ## Dowód i kontrola pakietu E5
 https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890: HEAD d9c6b23ea063d41fe239bc889cdc56f68d132367, 93 Python + 33 Node oraz Chrome/Firefox PASS. Nowe testy budowy pakietu: reprodukowalność, brakujące/nadmiarowe pliki, symlink, zmodyfikowane bajty i zachowanie istniejącego katalogu. CI buduje build/web i podaje ten sam zweryfikowany pakiet do smoke. Wynik nowego HEAD oczekuje. Kontrola kandydacka nie zastępuje niezależnego audytu publicznej treści.
+
+## E4 kwalifikacja Pages
+Baza main 88ee9043173437976bada0b1f5e533f3e219391c: [CI PASS](https://github.com/MatPomGit/app-hypercube/actions/runs/48413693338), 100 Python, 33 Node, Chrome 158.0.8127.88 i Firefox 161.0. Nowe testy exact HEAD oczekują. Dry-run obejmuje budowę, porównanie bajtów, negatywne testy polityki, deterministyczne archiwum, smoke i upload manifestu. Brak deploymentu. Playwright testuje mobilne konteksty Chromium/WebKit, błędy inicjalizacji oraz 60 s animacji 10D i cykle reset; fizyczne urządzenia pozostają NOT_RUN.

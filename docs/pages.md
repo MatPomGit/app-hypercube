@@ -44,3 +44,6 @@ Obrazuj aplikację rzeczywistymi zrzutami, fotografiami pozbawionymi metadanych 
 ## 5. Aktualizacje i wycofanie
 
 Zmiany treści utrzymuj wraz z wersją aplikacji i publicznym changelogiem, ale **nie łącz automatycznie release aplikacji z publikacją Pages**. W razie wykrycia wycieku wyłącz publiczne źródło, ustal zawartość i SHA, przywróć sprawdzony build lub wycofaj witrynę; zachowaj minimalny bezpieczny zapis incydentu zgodnie z `docs/security/incident-response.md`. Usunięcie z bieżącej strony nie gwarantuje usunięcia kopii w pamięci podręcznej lub archiwach.
+
+## Profil produkcyjny Hypercube Explorer (propozycja E4 do recenzji)
+Kod wykonywalny pozostaje w src/web; materiały redakcyjne w site/. Jawne explorer_profile w config/pages-policy.json dopuszcza wyłącznie wskazane moduły, HTML/CSS oraz LICENSE/NOTICE. scripts/build_pages.py weryfikuje źródło, treść, moduły, symlinki i identyczność wyjścia build/site; deterministyczny tar i manifest poza katalogiem publicznym. Dotychczasowy walidator MkDocs zachowuje pełne kontrole, a CI używa build/docs-preview. Nie mieszać tych dwóch profili. R3: wymagane zatwierdzenie polityki, autoryzacja właściciela, ręczne wdrożenie i test publicznego runtime.

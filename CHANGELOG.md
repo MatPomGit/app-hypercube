@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: produkcyjny kandydat Pages z kontrolą modułów, licencją, manifestem i deterministycznym archiwum; niezależny preview MkDocs. Dodano obsługę błędu startu, przewijanie dotykowe i testy granicy pakietu. Publikacja pozostaje odrębna.
+
 - 2026-12-09: potwierdzono smoke Chrome i Firefox na HEAD d9c6b23; dodano deterministyczną budowę i weryfikację statycznego pakietu Explorer, testy negatywne i smoke z tego samego pakietu. Bez zmian polityki Pages i bez publikacji.
 
 - 2026-12-09: rozszerzono smoke do Chrome/Firefox z lokalnym raportem, kontrolą animacji, pauzy, rozmiaru okna i zasobów; preferencja systemowego Chrome po awarii sandboxa Chromium. Dodano test braku Canvas, ograniczono powtarzanie komunikatów live region i wprowadzono ścisłą listę plików pakietu testowego.

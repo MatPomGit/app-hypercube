@@ -7,3 +7,5 @@ Wymagana osobna weryfikacja licencji SDK, modeli i assetów, także Unity oraz r
 
 ## Profil Web MVP
 Natywne moduły ES i Canvas 2D; brak pakietów npm i lockfile (NOT_APPLICABLE). Node 22.16.0 wyłącznie do testów domenowych; Python i przypięte requirements-ci.txt do walidacji szkieletu. Chrome/Chromium oraz Firefox dostarczone przez środowisko CI, wersje raportowane przez smoke; preferowany stabilny systemowy Chrome. Brak wyłączania sandboxa. [ADR-0004](adr/0004-native-wireframe.md) uzasadnia zmianę wcześniejszego stosu. Weryfikacja zależności i licencji przed wydaniem pozostaje obowiązkowa.
+
+Runtime Explorer: brak zależności pakietowych i zewnętrznych zasobów. Artefakt zawiera Apache-2.0 i NOTICE. Piny bezpośrednie CI nie są pełnym lockfile. Playwright 1.65.3 i pip-audit 2.10.1 to narzędzia testowe; skan CVE, inwentaryzacja licencji i weryfikacja ich wyników w CI. pip check jest kontrolą spójności, nie skanem podatności.

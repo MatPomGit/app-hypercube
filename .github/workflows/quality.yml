@@ -17,7 +17,7 @@ jobs:
   validate:
     name: Validate scaffold and security
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Checkout exact PR head (or push SHA)
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24
@@ -67,6 +67,14 @@ jobs:
           python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
       - name: Smoke static Explorer in Chrome and Firefox
         run: python tests/web/smoke_browser.py --artifact build/site
+      - name: Install isolated mobile browser engines
+        run: python -m playwright install chromium webkit
+      - name: Mobile, accessibility, startup and 10D stability
+        run: python tests/web/mobile_stability.py
+      - name: Audit CI dependencies
+        run: |
+          python -m pip_audit --local
+          python -m pip list --format=json
       - name: Upload exact tested candidate and manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
