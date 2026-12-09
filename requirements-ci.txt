@@ -1,5 +1,7 @@
 # Pinned direct versions only; transitive dependencies are not hash-locked.
 # Full environment reproducibility requires a separately reviewed lockfile.
+# Explicit pip pin fixes the vulnerabilities found in the runner's bundled pip 25.0.1.
+pip==26.2
 jsonschema==4.26.0
 PyYAML==6.0.3
 mkdocs==1.6.1

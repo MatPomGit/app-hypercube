@@ -8,6 +8,7 @@ import json
 import shutil
 import statistics
 import tempfile
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -17,6 +18,19 @@ def check(condition, message):
     if not condition:
         raise AssertionError(message)
 
+def until(predicate, message, timeout=5):
+    # Poll from the test process; Playwright wait_for_function uses eval,
+    # which the production CSP intentionally forbids.
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.05)
+    raise AssertionError(message)
+
+def ready(page):
+    until(lambda: page.locator("#status").inner_text() == "Ready", "initial rendering")
+
 def test_mobile(browser, kind, url):
     context = browser.new_context(viewport={"width": 390, "height": 844},
                                   is_mobile=True, has_touch=True, device_scale_factor=2)
@@ -25,7 +39,7 @@ def test_mobile(browser, kind, url):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     page.locator("#status").wait_for()
-    page.wait_for_function("document.querySelector('#status').textContent === 'Ready'")
+    ready(page)
     check(page.locator("#scene").get_attribute("aria-label"), "canvas name")
     for width in (320, 390):
         page.set_viewport_size({"width": width, "height": 844})
@@ -41,13 +55,13 @@ def test_mobile(browser, kind, url):
         for dx in (20, 40, 60):
             cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x+dx,'y':y}]})
         cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
-        page.wait_for_function("old => document.querySelector('#yaw').value !== old", arg=yaw, timeout=3000)
+        until(lambda: page.locator('#yaw').input_value() != yaw, 'touch drag orbit')
         cdp.detach()
     page.locator("#dimension").select_option("10")
     check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")
     page.locator("#reset").tap()
     page.locator("#play").tap()
-    page.wait_for_function("document.querySelector('#angle').value !== '25'")
+    until(lambda: page.locator('#angle').input_value() != '25', 'animation did not advance')
     page.locator("#play").tap()
     page.locator("#scene").focus()
     page.keyboard.press("ArrowRight")
@@ -62,7 +76,7 @@ def stability(browser, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
-    page.wait_for_function("document.querySelector('#status').textContent === 'Ready'")
+    ready(page)
     page.locator("#dimension").select_option("10")
     page.locator("#planes input").evaluate_all("(nodes) => nodes.forEach(n => n.checked=true)")
     cdp = page.context.new_cdp_session(page)
@@ -88,7 +102,7 @@ def stability(browser, url):
     check(page.locator("#status").inner_text() == "Ready", "10D runtime failed")
     for _ in range(20):
         page.locator("#play").click()
-        page.wait_for_function("document.querySelector('#angle').value !== '25'")
+        until(lambda: page.locator('#angle').input_value() != '25', 'animation did not advance')
         page.locator("#reset").click()
     cdp.send('HeapProfiler.collectGarbage')
     heap_after = cdp.send('Runtime.getHeapUsage')['usedSize']
@@ -120,13 +134,13 @@ def main():
                             page = browser.new_page()
                             page.route("**/main.mjs", lambda route: route.abort())
                             page.goto(url)
-                            page.wait_for_function("document.querySelector('#status').dataset.error === 'true'")
+                            until(lambda: page.locator('#status').get_attribute('data-error') == 'true', 'missing initialization error')
                             check(page.locator("aside").evaluate("(el) => el.inert"), "failed start controls")
                             page.close()
                             page = browser.new_page()
                             page.add_init_script("HTMLCanvasElement.prototype.getContext = () => null")
                             page.goto(url)
-                            page.wait_for_function("document.querySelector('#status').dataset.error === 'true'")
+                            until(lambda: page.locator('#status').get_attribute('data-error') == 'true', 'missing initialization error')
                             check(page.locator("aside").evaluate("(el) => el.inert"), "missing Canvas controls")
                             page.close()
                     finally:
