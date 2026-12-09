@@ -1,11 +1,13 @@
 # Macierz zgodności
 
-| Środowisko | Wersja | Dowód bazowy | Status |
-| --- | --- | --- | --- |
-| Linux Chrome desktop | 158.0.8127.88 | [CI main](https://github.com/MatPomGit/app-hypercube/actions/runs/48413693338) | SUPPORTED na bazie |
-| Linux Firefox desktop | 161.0 | ten sam CI | SUPPORTED na bazie |
-| Wąski viewport 390 px | Chrome/Firefox desktop | ten sam CI, iframe | SUPPORTED na bazie; nie urządzenie |
-| Mobile Chromium/WebKit | emulacja | CI 48417644725: awaria sandboxa Chromium i brak bibliotek WebKit Linux; poprawka Chrome/macOS | FAIL na poprzedniej rewizji, retest pending |
-| Fizyczne urządzenia | Android/iOS | brak | NOT_RUN |
+Dowód historyczny: [CI 48418994955](https://github.com/MatPomGit/app-hypercube/actions/runs/48418994955) na SHA `47a1d8590dee60e57ee187b4a14b4fb2c66200ee`. PR #3 scalono do main `242fcb0fb6b7d4b56235218d9239a2d00935b1fa` z identycznym drzewem. Nowe zmiany wymagają testów exact HEAD.
 
-Baza 88ee9043173437976bada0b1f5e533f3e219391c. Nowy pakiet wymaga ponownego testu exact HEAD. Brak wymagań WebGL lub specjalnej aparatury.
+| Środowisko | Wersja | Zakres wyniku historycznego |
+| --- | --- | --- |
+| Linux Chrome desktop | 158.0.8127.88 | PASS |
+| Linux Firefox desktop | 161.0 | PASS |
+| Mobile Chromium | Chrome 158 | emulacja 320/390 px, tap, drag, klawiatura: PASS |
+| Mobile WebKit | 27.2 na macOS | emulacja 320/390 px, tap i klawiatura: PASS |
+| Fizyczne urządzenia | Android/iOS | NOT_RUN |
+
+Nowy test rozszerza Chromium o rzeczywisty scroll dotykiem, oba silniki o tabulację i pliki licencyjne. WebKit nie emuluje drag przez CDP. Wynik sprzętowy i certyfikacja WCAG nie są deklarowane. Brak wymagań WebGL lub specjalnej aparatury.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_dir": "site",
-  "output_dir": "build/site",
+  "output_dir": "build/docs-preview",
   "mkdocs_config": "mkdocs.yml",
   "public_files": [
     "index.md"

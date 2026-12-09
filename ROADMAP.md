@@ -1,6 +1,6 @@
 # ROADMAP
 
-**Plan 1.4.0 | 2026-12-09.** Hypercube Explorer. Zadania: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1); wydania: Milestones. SemVer niezależny od M0–M7. Zaznacz [x] wyłącznie po zweryfikowaniu kryterium, dodając ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Sam link nie dowodzi wykonania. Raport: `python scripts/roadmap_progress.py`. MVP Explorer zweryfikowany na main 88ee904; nowy produkcyjny kandydat oczekuje na CI i E7.0.
+**Plan 1.5.0 | 2026-12-09.** Hypercube Explorer. Zadania: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1); wydania: Milestones. SemVer niezależny od M0–M7. Zaznacz [x] wyłącznie po zweryfikowaniu kryterium, dodając ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Sam link nie dowodzi wykonania. Raport: `python scripts/roadmap_progress.py`. MVP Explorer scalony w PR #3; kandydat 47a1d85 przeszedł CI 48418994955. Po E7 pozostała kwalifikacja preflight, animacji i metadanych; nowy HEAD wymaga testów, niezależnej recenzji i odrębnych decyzji R3.
 
 ## M0 Koncepcja
 - [x] M0.1 Uzgodniono cel, odbiorców i zakres | evidence: https://github.com/MatPomGit/app-hypercube/issues/1

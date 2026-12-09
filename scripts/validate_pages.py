@@ -110,7 +110,7 @@ def check_pages(root: Path = ROOT) -> list[str]:
     if not isinstance(policy, dict) or type(policy.get("schema_version")) is not int or policy["schema_version"] != 1:
         return ["PAGES POLICY: unsupported schema_version"]
     if (policy.get("source_dir"), policy.get("output_dir"),
-            policy.get("mkdocs_config")) != ("site", "build/site", "mkdocs.yml"):
+            policy.get("mkdocs_config")) != ("site", "build/docs-preview", "mkdocs.yml"):
         errors.append("PAGES POLICY: source/build paths must remain isolated")
     allowed = policy.get("public_files")
     if not isinstance(allowed, list) or not allowed or any(
@@ -136,8 +136,8 @@ def check_pages(root: Path = ROOT) -> list[str]:
         return sorted(set(errors + ["PAGES CONFIG: missing or invalid mkdocs.yml"]))
     if not isinstance(config, dict):
         return sorted(set(errors + ["PAGES CONFIG: expected mapping"]))
-    if config.get("docs_dir") != "site" or config.get("site_dir") != "build/site":
-        errors.append("PAGES CONFIG: docs_dir/site and site_dir/build/site required")
+    if config.get("docs_dir") != "site" or config.get("site_dir") != "build/docs-preview":
+        errors.append("PAGES CONFIG: docs_dir/site and site_dir/build/docs-preview required")
     if set(config) - CONFIG_KEYS:
         errors.append("PAGES CONFIG: unreviewed configuration keys")
     if config.get("theme") != {"name": "mkdocs", "highlightjs": False}:
@@ -365,7 +365,7 @@ def rendered_text(html: str) -> str:
 def check_built_site(root: Path = ROOT, site_dir: Path | None = None) -> list[str]:
     """Inspect rendered output; validation is not publication authorisation."""
     root = Path(root).resolve()
-    directory = root / "build/site" if site_dir is None else Path(site_dir)
+    directory = root / "build/docs-preview" if site_dir is None else Path(site_dir)
     if not directory.is_absolute():
         directory = root / directory
     if not directory.is_dir() or directory.is_symlink():

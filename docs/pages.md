@@ -1,11 +1,11 @@
 # GitHub Pages dla aplikacji `app-*`
 
-**Status szablonu:** `scaffold`, bez konfiguracji produkcyjnej witryny. Strona publiczna jest wizytówką i dokumentacją użytkową aplikacji, **nie interfejsem wewnętrznym repozytorium** ani miejscem przechowywania danych pomiarowych. Niniejsze wytyczne dotyczą aplikacji desktop, web, Android, Unity i aplikacji współpracujących z aparaturą.
+**Status:** kandydat Explorer; konfiguracja publikacji wymaga R3. Strona publiczna jest wizytówką i dokumentacją użytkową aplikacji, **nie interfejsem wewnętrznym repozytorium** ani miejscem przechowywania danych pomiarowych. Niniejsze wytyczne dotyczą aplikacji desktop, web, Android, Unity i aplikacji współpracujących z aparaturą.
 
 ## 1. Granica publikacji
 
 - Materiały redakcyjne pozostają w `site/`; kod aplikacji i licencje dopuszcza wyłącznie jawny profil `explorer_profile`. Dokumentacja techniczna, polityki agentów, ADR, logi i konfiguracja pozostają poza witryną.
-- W `mkdocs.yml` wymagane są `docs_dir: site` i `site_dir: build/site`. `config/pages-policy.json` określa jawnie dopuszczone pliki źródłowe, hashe SHA-256 statycznych zasobów motywu i zatwierdzone obrazy. Motyw `mkdocs` ma `highlightjs: false`, aby nie ładować kodu z CDN. Aktualizację listy uzasadnij przeglądem diff.
+- W `mkdocs.yml` wymagane są `docs_dir: site` i `site_dir: build/docs-preview`. `config/pages-policy.json` określa jawnie dopuszczone pliki źródłowe, hashe SHA-256 statycznych zasobów motywu i zatwierdzone obrazy. Motyw `mkdocs` ma `highlightjs: false`, aby nie ładować kodu z CDN. Aktualizację listy uzasadnij przeglądem diff.
 - Nie używaj w ustawieniach GitHub Pages trybu „Deploy from a branch” wskazującego `main`, root ani `/docs`. Preferuj oddzielnie zatwierdzony workflow publikujący **wyłącznie zbudowany katalog `build/site/`**, z minimalnymi uprawnieniami i kontrolowanym środowiskiem. Alternatywna gałąź `gh-pages` może zawierać wyłącznie zatwierdzone pliki wynikowe.
 - Workflow Explorer Pages jest ręcznie inicjowany, domyślnie bez publikacji. Wynik testów, merge PR ani przygotowanie zawartości `site/` nie uruchamiają deploymentu. Włączanie Pages i publikacja są osobnymi czynnościami R3 wymagającymi zgody właściciela.
 

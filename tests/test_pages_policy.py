@@ -34,8 +34,15 @@ class PagesPolicyTests(unittest.TestCase):
             root = self.fixture(Path(tmp))
             cfg = root / "mkdocs.yml"
             cfg.write_text(cfg.read_text().replace("docs_dir: site", "docs_dir: docs"))
-            self.assertIn("PAGES CONFIG: docs_dir/site and site_dir/build/site required",
+            self.assertIn("PAGES CONFIG: docs_dir/site and site_dir/build/docs-preview required",
                           check_pages(root))
+
+    def test_production_output_cannot_be_mkdocs_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.fixture(Path(tmp))
+            cfg = root / "mkdocs.yml"
+            cfg.write_text(cfg.read_text().replace("build/docs-preview", "build/site"))
+            self.assertIn("PAGES CONFIG: docs_dir/site and site_dir/build/docs-preview required", check_pages(root))
 
     def test_unlisted_file_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,7 +157,7 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_rejects_extra_html(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            output = root / "build/site"
+            output = root / "build/docs-preview"
             output.mkdir(parents=True)
             (output / "index.html").write_text("<h1>Aplikacja</h1>", encoding="utf-8")
             (output / "private.html").write_text("Private", encoding="utf-8")
@@ -160,7 +167,7 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_rejects_agent_content(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            output = root / "build/site"
+            output = root / "build/docs-preview"
             output.mkdir(parents=True)
             (output / "index.html").write_text(
                 "<h1>Asystencie AI, zaktualizuj treść.</h1>", encoding="utf-8")
@@ -170,14 +177,14 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_missing_index_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site").mkdir(parents=True)
+            (root / "build/docs-preview").mkdir(parents=True)
             self.assertIn("PAGES BUILD MISSING HTML: index.html",
                           check_built_site(root))
 
     def test_built_site_rejects_unapproved_inline_script(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            site = root / "build/site"
+            site = root / "build/docs-preview"
             site.mkdir(parents=True)
             (site / "index.html").write_text(
                 "<script>const x = 'REPLACE';</script><h1>Aplikacja</h1>",
@@ -188,26 +195,26 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_rejects_injected_theme_asset(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site/js").mkdir(parents=True)
-            (root / "build/site/index.html").write_text("<h1>Public</h1>", encoding="utf-8")
-            (root / "build/site/js/unreviewed.js").write_text("alert(1)", encoding="utf-8")
+            (root / "build/docs-preview/js").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text("<h1>Public</h1>", encoding="utf-8")
+            (root / "build/docs-preview/js/unreviewed.js").write_text("alert(1)", encoding="utf-8")
             self.assertIn("PAGES BUILD UNEXPECTED FILE: js/unreviewed.js",
                           check_built_site(root))
 
     def test_built_site_rejects_tampered_pinned_asset(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site/js").mkdir(parents=True)
-            (root / "build/site/index.html").write_text("<h1>Public</h1>", encoding="utf-8")
-            (root / "build/site/js/base.js").write_text("/* different */", encoding="utf-8")
+            (root / "build/docs-preview/js").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text("<h1>Public</h1>", encoding="utf-8")
+            (root / "build/docs-preview/js/base.js").write_text("/* different */", encoding="utf-8")
             self.assertIn("PAGES BUILD THEME HASH MISMATCH: js/base.js",
                           check_built_site(root))
 
     def test_built_site_rejects_remote_script(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site").mkdir(parents=True)
-            (root / "build/site/index.html").write_text(
+            (root / "build/docs-preview").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text(
                 '<script src="https://cdn.example.org/script.js"></script>',
                 encoding="utf-8")
             self.assertIn("PAGES BUILD UNAPPROVED SCRIPT: index.html",
@@ -216,8 +223,8 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_accepts_only_reviewed_mkdocs_inline_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site").mkdir(parents=True)
-            (root / "build/site/index.html").write_text(
+            (root / "build/docs-preview").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text(
                 '<script>\nvar base_url = ".",\nshortcuts = '
                 '{"help": 191, "next": 78, "previous": 80, "search": 83};'
                 '</script><h1>Public</h1>', encoding="utf-8")
@@ -226,8 +233,8 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_rejects_event_handler(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site").mkdir(parents=True)
-            (root / "build/site/index.html").write_text(
+            (root / "build/docs-preview").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text(
                 '<button onclick="alert(1)">X</button>', encoding="utf-8")
             self.assertIn("PAGES BUILD EVENT HANDLER: index.html",
                           check_built_site(root))
@@ -272,8 +279,8 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_accepts_builtin_search_form_without_attributes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site").mkdir(parents=True)
-            (root / "build/site/index.html").write_text(
+            (root / "build/docs-preview").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text(
                 '<form><input type="search" id="mkdocs-search-query"></form>',
                 encoding="utf-8")
             self.assertEqual([], check_built_site(root))
@@ -281,8 +288,8 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_rejects_nonlocal_form(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            (root / "build/site").mkdir(parents=True)
-            (root / "build/site/index.html").write_text(
+            (root / "build/docs-preview").mkdir(parents=True)
+            (root / "build/docs-preview/index.html").write_text(
                 '<form action="https://elsewhere.example/" method="post"></form>',
                 encoding="utf-8")
             self.assertIn("PAGES BUILD ACTIVE TAG: index.html",
@@ -291,7 +298,7 @@ class PagesPolicyTests(unittest.TestCase):
     def test_built_site_minimal_index_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.fixture(Path(tmp))
-            site = root / "build/site"
+            site = root / "build/docs-preview"
             site.mkdir(parents=True)
             (site / "index.html").write_text("<h1>Aplikacja</h1>", encoding="utf-8")
             self.assertEqual([], check_built_site(root))

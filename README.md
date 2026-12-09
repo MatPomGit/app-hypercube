@@ -1,6 +1,6 @@
 # Hypercube Explorer
 
-**Wersja docelowa MVP: 0.1.0 | Stan: Explorer MVP na main, kandydat publikacyjny w przeglądzie E4/E7 | Autor: Mateusz Pomianek.**
+**Wersja docelowa MVP: 0.1.0 | Stan: Explorer MVP na main, kandydat publikacyjny po PR #3, kwalifikacja E4/E7 | Autor: Mateusz Pomianek.**
 
 Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Wireframe Canvas 2D z matematyczną kamerą; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
