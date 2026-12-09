@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: dodano czyste moduły geometrii hipersześcianów 2D–10D, rotacji Givensa i projekcji ortogonalnej/perspektywicznej oraz 30 testów domenowych. Naprawiono fixture testu inicjalizatora po konfiguracji metadanych. Renderer pozostaje do implementacji.
+
 - 2026-12-09: skonfigurowano metadane Hypercube Explorer (profil Web); opracowano architekturę, plan MVP i projekt protokołu MR01. Kod użytkowy oraz walidacja pomiarowa pozostają do wykonania.
 
 - 2026-11-29: doprecyzowano ARCHITECTURE.md, polecenia agentów i limity dokumentacji.

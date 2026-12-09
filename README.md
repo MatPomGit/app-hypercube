@@ -1,6 +1,6 @@
 # Hypercube Explorer
 
-**Wersja docelowa MVP: 0.1.0 | Stan: scaffold, plan Web | Autor: Mateusz Pomianek.**
+**Wersja docelowa MVP: 0.1.0 | Stan: silnik matematyczny w implementacji | Autor: Mateusz Pomianek.**
 
 Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej i, w kolejnych wersjach, kontrolowanych zadań rotacji umysłowej. Odbiorcy: osoby uczące się geometrii oraz badacze poznania przestrzennego.
 
@@ -9,10 +9,10 @@ Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej i, w kolejnyc
 - Rotacje w płaszczyznach współrzędnych, projekcje ortogonalne i perspektywiczne, kamera 3D.
 - Przyszły Mental Rotation Lab: kontrolowane bodźce, pomiary czasu reakcji, lokalny eksport.
 
-Projekt nie jest obecnie działającą aplikacją ani zwalidowanym testem psychometrycznym. Pierwsze MVP obejmuje wyłącznie Explorer. Docelowo statyczny build uruchamiany w przeglądarce z WebGL2 bez backendu, kont i telemetrii. Publikacja GitHub Pages wymaga odrębnego zatwierdzenia.
+Projekt zawiera silnik domenowy, lecz nie jest jeszcze działającą aplikacją ani zwalidowanym testem psychometrycznym. Pierwsze MVP obejmuje wyłącznie Explorer. Docelowo statyczny build uruchamiany w przeglądarce z WebGL2 bez backendu, kont i telemetrii. Publikacja GitHub Pages wymaga odrębnego zatwierdzenia.
 
 ## Stan i walidacja
-Kod Web powstanie w src/web/. Przykład Python w src/desktop/example_cli.py generuje wyłącznie syntetyczne zdarzenia na potrzeby testu szablonu. Polecenia walidacji scaffold w izolowanym środowisku:
+Kod geometrii, rotacji i projekcji znajduje się w src/web/geometry/. Testy domenowe: Node 22.16.0, polecenie node --experimental-strip-types --test tests/web/geometry.test.mjs. Interfejs pozostaje do implementacji. Przykład Python w src/desktop/example_cli.py generuje wyłącznie syntetyczne zdarzenia na potrzeby testu szablonu. Polecenia walidacji scaffold w izolowanym środowisku:
 ```sh
 python -m pip install -r requirements-ci.txt
 python scripts/validate_repository.py --phase scaffold

@@ -444,7 +444,7 @@ class ContractTests(unittest.TestCase):
     def test_initializer_refuses_ready_project(self):
         from init_app import initialise
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.fixture(Path(tmp))
+            root = self.template_fixture(Path(tmp))
             args = (root, "app-fixture", "App Fixture", "Mateusz Pomianek",
                     "https://github.com/MatPomGit/app-fixture", "desktop", "Python 3.12")
             initialise(*args)

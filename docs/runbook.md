@@ -1,6 +1,6 @@
 # Runbook
 
-Status NOT_CONFIGURED / PLANNED. Repozytorium zawiera scaffold; nie ma uruchamialnego Explorer.
+Status NOT_CONFIGURED / PLANNED. Repozytorium zawiera silnik domenowy; nie ma uruchamialnego Explorer.
 
 ## Obecne kontrole
 W izolowanym środowisku z przypiętymi requirements-ci.txt:
@@ -12,6 +12,9 @@ python scripts/roadmap_progress.py
 python -m unittest discover -s tests -v
 ```
 Wyniki należy raportować z dokładnym SHA. Przykład CLI szablonu jest syntetyczny, nie jest smoke aplikacji.
+
+## Testy geometrii
+Node 22.16.0 bez instalacji npm: `node --experimental-strip-types --test tests/web/geometry.test.mjs`. CI wykonuje to polecenie na exact HEAD. Brak wyniku CI oznacza NOT_RUN lub stan w toku.
 
 ## Po implementacji
 Przewidywane polecenia z katalogu manifestu Web: npm ci, npm run dev, npm run build, npm test, testy Playwright; konkretne skrypty i wersje udokumentować po implementacji. Nie instalować globalnie, nie korzystać z płatnego compute. Diagnostyka: brak WebGL2 -> komunikat i zakończenie renderera; błąd projekcji -> jawny stan i możliwość resetu; błąd build -> sprawdzić lockfile i wersje. Test w rzeczywistej przeglądarce i kontrola sieci. Przy zmianie wymiaru i zamknięciu widoku zwalniać nieużywane zasoby GPU.

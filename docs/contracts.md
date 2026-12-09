@@ -1,9 +1,9 @@
 # Kontrakty aplikacji
 
-**Status: PROPOSED / NOT_IMPLEMENTED.** Właściciel: app-hypercube. Zachowujemy istniejący schemat config/events.schema.json v1 i jego syntetyczny fixture bez zmian. Poniższe kontrakty są specyfikacją do implementacji i testów, nie deklaracją stabilnego API.
+**Status: PARTIAL.** Geometria domenowa zaimplementowana, kontrakt Lab projektowany. Właściciel: app-hypercube. Zachowujemy istniejący schemat config/events.schema.json v1 i jego syntetyczny fixture bez zmian. Poniższe kontrakty są specyfikacją do implementacji i testów, nie deklaracją stabilnego API.
 
 ## Geometria MVP
-Współrzędne nD: Float64, uporządkowanie osi X,Y,Z,W,V,U i kolejne indeksy; indeksy zerowe; wymiar całkowity 2..10. Wierzchołek indeksowany bitami 0..2^n−1, bit 0 -> −1, bit 1 -> +1. Krawędź to uporządkowana para indeksów a<b o Hamming=1. Rotacja: dwie różne osie i<j, kąt w radianach; dodatni kierunek zgodny z macierzą Givensa z [komponentów](architecture/components.md). Projekcja: tryb orthographic/perspective, parametry jawne; wynik Float64 xyz lub typowany błąd dla nieprawidłowych wartości/dziedziny; 2D osadza z=0. Renderowanie sprawdza poprawność przed konwersją na Float32. Niezależność od DOM i Three.js.
+Współrzędne nD: Float64, uporządkowanie osi X,Y,Z,W,V,U i kolejne indeksy; indeksy zerowe; wymiar całkowity 2..10. Wierzchołek indeksowany bitami 0..2^n−1, bit 0 -> −1, bit 1 -> +1. Krawędź to uporządkowana para indeksów a<b o Hamming=1. Rotacja: dwie różne osie i<j, kąt w radianach; dodatni kierunek zgodny z macierzą Givensa z [komponentów](architecture/components.md). Projekcja: tryb orthographic/perspective, parametry jawne; wynik Float64Array xyz lub RangeError dla nieprawidłowych wartości/dziedziny; 2D osadza z=0. Renderowanie sprawdza poprawność przed konwersją na Float32. Niezależność od DOM i Three.js. Funkcje generateHypercube(n), rotationPlanes(n), rotate(point, rotations) oraz project(point, mode, distance?) nie mutują przekazanych współrzędnych.
 
 ## Kontrakt eksperymentu (po MVP)
 Kanoniczny eksport JSON wersjonowany; CSV stanowi pochodną tabelę prób. Nie definiujemy drugiego schematu zdarzeń na zapas: rozszerzenie obecnej koperty i jawne reguły payload zostaną wdrożone wraz z Lab, z testami kompatybilności.

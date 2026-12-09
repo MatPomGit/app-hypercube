@@ -1,6 +1,6 @@
 # Hypercube Explorer: architektura
 
-**Projekt 1.0.0 | 2026-12-09 | E2.0 | PLANNED.** Stan kodu: scaffold. Baza: 7451d95cb972640612d29d27ed389af634c252ab. Zakres: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1). Aplikacja webowa do eksploracji geometrii nD i w kolejnych wydaniach do badań poznania przestrzennego.
+**Projekt 1.0.0 | 2026-12-09 | E4.0 | PARTIAL.** Stan kodu: zaimplementowany silnik domenowy; renderer i UI planowane. Baza: 7451d95cb972640612d29d27ed389af634c252ab. Zakres: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1). Aplikacja webowa do eksploracji geometrii nD i w kolejnych wydaniach do badań poznania przestrzennego.
 
 ## Granice systemu
 Przeglądarka pobiera statyczny pakiet HTML/CSS/JS. Obliczenia i interakcja zachodzą lokalnie. Brak planowanego backendu, kont i telemetrii. Eksperymenty w przyszłości zapisują dane wyłącznie lokalnie; nie kierują ich do GitHub Pages. Repozytorium posiada kod aplikacji i publiczne kontrakty; odrębne repozytoria badawcze przypinają wersję lub SHA. Nie kopiujemy bibliotek ani implementacji do projektów badawczych.
@@ -27,4 +27,4 @@ Hipersześciany 2–10D, start 4D, projekcja ortogonalna/perspektywiczna, wybran
 - [Model zagrożeń](docs/security/threat-model.md)
 - [Runbook](docs/runbook.md)
 
-Brak dowodów wykonania modułów. Publikacja i zmiany ustawień GitHub wymagają odrębnej autoryzacji.
+Moduły geometrii, rotacji i projekcji mają testy jednostkowe; wynik exact HEAD pozostaje do odczytu. Renderer i Lab pozostają planowane. Publikacja i zmiany ustawień GitHub wymagają odrębnej autoryzacji.
