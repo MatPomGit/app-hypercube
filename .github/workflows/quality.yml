@@ -49,7 +49,7 @@ jobs:
       - name: Validate public Pages content and boundary
         run: python scripts/validate_pages.py
       - name: Build isolated Pages without deployment
-        run: python -m mkdocs build --strict --site-dir build/docs-preview
+        run: python -m mkdocs build --strict
       - name: Audit rendered public Pages
         run: python scripts/validate_pages.py --site-dir build/docs-preview
       - name: Run unit, smoke and negative tests

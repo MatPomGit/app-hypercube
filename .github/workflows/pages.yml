@@ -48,15 +48,15 @@ jobs:
           [[ "$SOURCE" =~ ^[0-9a-f]{40}$ && "$RUN" =~ ^[0-9]+$ && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
           test "$SOURCE" = "$(git rev-parse HEAD)"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > "$RUNNER_TEMP/quality.json"
-          jq -e --arg sha "$SOURCE" --arg repo "$GITHUB_REPOSITORY" '(.head_sha == $sha) and (.head_branch == "main") and (.event == "push") and (.conclusion == "success") and (.path == ".github/workflows/quality.yml") and (.head_repository.full_name == $repo)' "$RUNNER_TEMP/quality.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name explorer-pages-candidate --dir "$RUNNER_TEMP/candidate"
           test "$(sha256sum "$RUNNER_TEMP/candidate/pages.tar" | cut -d' ' -f1)" = "$DIGEST"
+          python -m venv "$RUNNER_TEMP/explorer-ci"
+          source "$RUNNER_TEMP/explorer-ci/bin/activate"
           python -m pip install --disable-pip-version-check -r requirements-ci.txt
           python scripts/build_pages.py --sha "$SOURCE"
           python scripts/build_pages.py --check --sha "$SOURCE"
-          cmp build/pages.tar "$RUNNER_TEMP/candidate/pages.tar"
-          cmp build/pages-evidence.json "$RUNNER_TEMP/candidate/pages-evidence.json"
-          test "$(sha256sum build/pages.tar | cut -d' ' -f1)" = "$DIGEST"
+          python scripts/pages_preflight.py candidate --sha "$SOURCE" --repo "$GITHUB_REPOSITORY" --run-id "$RUN" --digest "$DIGEST" --evidence-dir "$RUNNER_TEMP" --candidate "$RUNNER_TEMP/candidate"
       - name: Stage the exact approved tar, without repacking
         if: inputs.publish
         run: cp build/pages.tar "$RUNNER_TEMP/artifact.tar"
@@ -83,6 +83,9 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
       - name: Verify main remains protected and unchanged
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,10 +93,15 @@ jobs:
           DIGEST: ${{ inputs.tar_sha256 }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/branches/main" | jq -e --arg sha "$SOURCE" '.protected and (.commit.sha == $sha)'
+          test "$SOURCE" = "$(git rev-parse HEAD)"
+          gh api "repos/$GITHUB_REPOSITORY/branches/main" > "$RUNNER_TEMP/branch.json"
           gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" > "$RUNNER_TEMP/rules.json"
-          jq -e 'any(.[]; .type == "pull_request" and .parameters.required_approving_review_count >= 1 and .parameters.dismiss_stale_reviews_on_push == true) and any(.[]; .type == "non_fast_forward") and any(.[]; .type == "deletion") and any(.[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy == true and any(.parameters.required_status_checks[]; .context == "Validate scaffold and security") and any(.parameters.required_status_checks[]; .context == "Mobile WebKit compatibility"))' "$RUNNER_TEMP/rules.json"
-          gh api "repos/$GITHUB_REPOSITORY/environments/github-pages" | jq -e 'any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0)'
+          jq -er 'map(.ruleset_id) | unique | .[] | numbers' "$RUNNER_TEMP/rules.json" > "$RUNNER_TEMP/ruleset-ids"
+          while IFS= read -r id; do
+            gh api "repos/$GITHUB_REPOSITORY/rulesets/$id"
+          done < "$RUNNER_TEMP/ruleset-ids" | jq -s '.' > "$RUNNER_TEMP/rulesets.json"
+          gh api "repos/$GITHUB_REPOSITORY/environments/github-pages" > "$RUNNER_TEMP/environment.json"
+          python3 scripts/pages_preflight.py gates --sha "$SOURCE" --repo "$GITHUB_REPOSITORY" --evidence-dir "$RUNNER_TEMP"
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$RUNNER_TEMP/verified"
           test "$(sha256sum "$RUNNER_TEMP/verified/artifact.tar" | cut -d' ' -f1)" = "$DIGEST"
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be

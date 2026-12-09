@@ -4,7 +4,7 @@ docs_dir: site
 theme:
   name: mkdocs
   highlightjs: false  # Default MkDocs theme otherwise pulls remote CDN JavaScript.
-site_dir: build/site
+site_dir: build/docs-preview
 site_url: null
 nav:
   - Start: index.md

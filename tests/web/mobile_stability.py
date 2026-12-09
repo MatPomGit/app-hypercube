@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Thread
 import argparse
 import json
+import hashlib
 import shutil
 import statistics
 import tempfile
@@ -56,6 +57,16 @@ def test_mobile(browser, kind, url):
             cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x+dx,'y':y}]})
         cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
         until(lambda: page.locator('#yaw').input_value() != yaw, 'touch drag orbit')
+        page.evaluate("scrollTo(0,0)")
+        bounds = page.locator("#scene").bounding_box()
+        x = bounds["x"] + bounds["width"] * 0.5
+        y = bounds["y"] + bounds["height"] * 0.7
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x":x, "y":y}]})
+        for dy in (30, 60, 100, 150):
+            cdp.send("Input.dispatchTouchEvent", {"type":"touchMove", "touchPoints":[{"x":x,"y":y-dy}]})
+            time.sleep(0.04)
+        cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
+        until(lambda: page.evaluate("scrollY") > 10, "vertical touch scroll")
         cdp.detach()
     page.locator("#dimension").select_option("10")
     check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")
@@ -66,6 +77,15 @@ def test_mobile(browser, kind, url):
     page.locator("#scene").focus()
     page.keyboard.press("ArrowRight")
     check(page.locator("#yaw").input_value() == "40", "keyboard orbit")
+    page.keyboard.press("Tab")
+    check(page.locator("#dimension").evaluate("(e) => e === document.activeElement"), "tab order")
+    page.keyboard.press("Shift+Tab")
+    check(page.locator("#scene").evaluate("(e) => e === document.activeElement"), "reverse tab order")
+    for name in ("LICENSE.txt", "NOTICE.txt"):
+        link = page.locator(f'a[href="./{name}"]')
+        check(link.count() == 1, "missing license link")
+        response = page.request.get(url + name)
+        check(response.ok and response.body() == (ROOT / "build/site" / name).read_bytes(), "license download")
     check(not errors, errors)
     check(page.evaluate("getComputedStyle(document.querySelector('canvas')).touchAction.includes('pan-y')"), "touch scroll")
     print(f"PASS: {kind} {browser.version} mobile emulation (touch controls, width, keyboard)")
@@ -77,36 +97,61 @@ def stability(browser, url):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     ready(page)
-    page.locator("#dimension").select_option("10")
-    page.locator("#planes input").evaluate_all("(nodes) => nodes.forEach(n => n.checked=true)")
+    def configure_10d():
+        page.locator("#reset").click()
+        page.locator("#dimension").select_option("10")
+        page.locator("#planes input").evaluate_all("(nodes) => nodes.forEach(n => n.checked=true)")
+        check(page.locator("#planes input:checked").count() == 45, "all 45 rotation planes")
+        check(page.locator("#angle").input_value() == "25", "initial angle")
+        check(page.locator("#play").get_attribute("aria-pressed") == "false", "paused reference state")
+        ready(page)
+
     cdp = page.context.new_cdp_session(page)
+    configure_10d()
     cdp.send("HeapProfiler.collectGarbage")
     heap_before = cdp.send("Runtime.getHeapUsage")["usedSize"]
     page.locator("#play").click()
-    frames = page.evaluate("""() => new Promise(resolve => {
-        const times=[]; let first=null, previous=null;
+    result = page.evaluate("""() => new Promise(resolve => {
+        const times=[], samples=[]; let first=null, previous=null, next=0;
         function tick(t) {
             if(first===null) first=t;
             if(previous!==null) times.push(t-previous);
             previous=t;
-            if(t-first>=60000) resolve(times); else requestAnimationFrame(tick);
+            if(t-first>=next) {
+                const c=document.querySelector('#scene');
+                samples.push({elapsed:t-first, angle:document.querySelector('#angle').value,
+                    playing:document.querySelector('#play').getAttribute('aria-pressed'),
+                    status:document.querySelector('#status').textContent, image:c.toDataURL()});
+                next+=5000;
+            }
+            if(t-first>=60000) resolve({times,samples}); else requestAnimationFrame(tick);
         }
         requestAnimationFrame(tick);
     })""")
     page.locator("#play").click()
-    check(len(frames) > 0, "no animation frames")
+    frames, samples = result["times"], result["samples"]
+    check(len(frames) > 0 and len(samples) >= 13, "insufficient animation samples")
+    check(all(s["playing"] == "true" and s["status"] == "Ready" for s in samples), "animation stopped")
+    check(all(a["angle"] != b["angle"] and a["image"] != b["image"]
+              for a,b in zip(samples,samples[1:])), "angle or rendered canvas stalled")
+    for sample in samples:
+        sample["image_sha256"] = hashlib.sha256(sample.pop("image").encode()).hexdigest()
     p95 = sorted(frames)[int(0.95 * (len(frames)-1))]
-    print(json.dumps({"duration_s": 60, "frames": len(frames), "median_ms": statistics.median(frames),
-                      "p95_ms": p95, "heap_before_bytes": heap_before}))
+    print(json.dumps({"duration_s":60, "frames":len(frames), "median_ms":statistics.median(frames),
+                      "p95_ms":p95, "heap_before_bytes":heap_before, "samples":samples}))
     check(p95 <= 50, f"10D p95 {p95} ms")
-    check(page.locator("#status").inner_text() == "Ready", "10D runtime failed")
     for _ in range(20):
+        configure_10d()
         page.locator("#play").click()
         until(lambda: page.locator('#angle').input_value() != '25', 'animation did not advance')
+        check(page.locator("#play").get_attribute("aria-pressed") == "true", "cycle playback")
         page.locator("#reset").click()
-    cdp.send('HeapProfiler.collectGarbage')
-    heap_after = cdp.send('Runtime.getHeapUsage')['usedSize']
-    print(json.dumps({'heap_after_bytes': heap_after, 'delta_bytes': heap_after-heap_before}))
+        check(page.locator("#dimension").input_value() == "4", "reset dimension")
+        check(page.locator("#play").get_attribute("aria-pressed") == "false", "reset pause")
+    configure_10d()
+    cdp.send("HeapProfiler.collectGarbage")
+    heap_after = cdp.send("Runtime.getHeapUsage")["usedSize"]
+    print(json.dumps({"heap_after_bytes":heap_after,"delta_bytes":heap_after-heap_before,"cycles":20,"reference":"paused 10D,45 planes,25 degrees"}))
     check(heap_after - heap_before <= 8 * 1024**2, 'retained JS heap grew > 8 MiB')
     check(not errors, errors)
     page.close()
