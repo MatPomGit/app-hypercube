@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+from html.parser import HTMLParser
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -17,6 +18,22 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGAL = {"LICENSE.txt": "LICENSE", "NOTICE.txt": "NOTICE"}
 NETWORK = re.compile(r"\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|eval|Function)\s*\(")
 IMPORT = re.compile(r"""(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]""")
+
+CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+
+class ExplorerMarkup(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.resources = []
+        self.policies = []
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        for key in ("src", "href"):
+            if key in values:
+                self.resources.append((tag, key, values[key]))
+        if tag == "meta" and values.get("http-equiv", "").lower() == "content-security-policy":
+            self.policies.append(values.get("content"))
 
 def public_bytes(root: Path) -> dict[str, bytes]:
     if check_pages(root):
@@ -39,8 +56,10 @@ def public_bytes(root: Path) -> dict[str, bytes]:
             raise ValueError(f"Forbidden public content: {name}")
         if re.search(r"(?i)file://|https?://|/\.github/|\.\./docs/", value):
             raise ValueError(f"Unapproved reference: {name}")
+        if name.endswith('.css') and re.search(r'(?i)@import|url\\s*\\(', value):
+            raise ValueError('Unapproved CSS resource')
         if name.endswith(".mjs"):
-            if NETWORK.search(value):
+            if NETWORK.search(value) or re.search(r'''\bimport\s*\(\s*[^'"\s]''', value):
                 raise ValueError(f"Unapproved network or dynamic code API: {name}")
             for specifier in IMPORT.findall(value):
                 if not specifier.startswith(("./", "../")):
@@ -51,7 +70,12 @@ def public_bytes(root: Path) -> dict[str, bytes]:
             security = _RenderedSecurity(name, {"bootstrap.mjs"})
             security.feed(value)
             security.close()
-            if security.errors or 'src="./bootstrap.mjs"' not in value or "connect-src 'none'" not in value:
+            markup = ExplorerMarkup()
+            markup.feed(value)
+            markup.close()
+            expected = {("script", "src", "./bootstrap.mjs"), ("link", "href", "./style.css"),
+                        ("a", "href", "./LICENSE.txt"), ("a", "href", "./NOTICE.txt")}
+            if security.errors or set(markup.resources) != expected or markup.policies != [CSP]:
                 raise ValueError("Invalid Explorer HTML security policy")
             version = json.loads((root / "config/component.json").read_text())["version"]
             if f"Version {version} ·" not in value:
@@ -67,8 +91,14 @@ def public_bytes(root: Path) -> dict[str, bytes]:
 def archive(files: dict[str, bytes]) -> bytes:
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
-        for name, data in sorted(files.items()):
+        dirs = {str(PurePosixPath(name).parent) for name in files} | {"."}
+        for name in sorted(dirs):
             info = tarfile.TarInfo(name)
+            info.type = tarfile.DIRTYPE
+            info.mode = 0o755
+            tar.addfile(info)
+        for name, data in sorted(files.items()):
+            info = tarfile.TarInfo("./" + name)
             info.size = len(data)
             info.mode = 0o644
             tar.addfile(info, io.BytesIO(data))

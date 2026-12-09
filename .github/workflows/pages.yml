@@ -57,19 +57,17 @@ jobs:
           cmp build/pages.tar "$RUNNER_TEMP/candidate/pages.tar"
           cmp build/pages-evidence.json "$RUNNER_TEMP/candidate/pages-evidence.json"
           test "$(sha256sum build/pages.tar | cut -d' ' -f1)" = "$DIGEST"
-      - name: Prepare Pages artifact only for authorized publication
+      - name: Stage the exact approved tar, without repacking
         if: inputs.publish
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
-        with:
-          path: build/site
-      - name: Preserve verified archive for attestation
+        run: cp build/pages.tar "$RUNNER_TEMP/artifact.tar"
+      - name: Upload the exact approved Pages archive
         if: inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: verified-pages-archive
-          path: build/pages.tar
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
   deploy:
     if: inputs.publish && github.ref == 'refs/heads/main'
     needs: prepare
@@ -93,15 +91,19 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/branches/main" | jq -e --arg sha "$SOURCE" '.protected and (.commit.sha == $sha)'
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name verified-pages-archive --dir "$RUNNER_TEMP/verified"
-          test "$(sha256sum "$RUNNER_TEMP/verified/pages.tar" | cut -d' ' -f1)" = "$DIGEST"
+          gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" > "$RUNNER_TEMP/rules.json"
+          jq -e 'any(.[]; .type == "pull_request" and .parameters.required_approving_review_count >= 1 and .parameters.dismiss_stale_reviews_on_push == true) and any(.[]; .type == "non_fast_forward") and any(.[]; .type == "deletion") and any(.[]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy == true and any(.parameters.required_status_checks[]; .context == "Validate scaffold and security") and any(.parameters.required_status_checks[]; .context == "Mobile WebKit compatibility"))' "$RUNNER_TEMP/rules.json"
+          gh api "repos/$GITHUB_REPOSITORY/environments/github-pages" | jq -e 'any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length) > 0)'
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$RUNNER_TEMP/verified"
+          test "$(sha256sum "$RUNNER_TEMP/verified/artifact.tar" | cut -d' ' -f1)" = "$DIGEST"
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
         with:
-          subject-path: ${{ runner.temp }}/verified/pages.tar
+          subject-path: ${{ runner.temp }}/verified/artifact.tar
       - name: Verify attestation
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify "$RUNNER_TEMP/verified/pages.tar" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/pages.yml"
+          SOURCE: ${{ inputs.source_sha }}
+        run: gh attestation verify "$RUNNER_TEMP/verified/artifact.tar" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/pages.yml" --source-digest "$SOURCE" --deny-self-hosted-runners
       - name: Deploy authorized Pages package
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

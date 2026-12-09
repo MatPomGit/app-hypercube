@@ -4,10 +4,10 @@
 
 ## 1. Granica publikacji
 
-- Strony źródłowe umieszczaj **wyłącznie w `site/`**; dokumentacja techniczna, polityki agentów, ADR, logi, konfiguracja i kod pozostają poza witryną w `docs/` i innych katalogach repozytorium.
+- Materiały redakcyjne pozostają w `site/`; kod aplikacji i licencje dopuszcza wyłącznie jawny profil `explorer_profile`. Dokumentacja techniczna, polityki agentów, ADR, logi i konfiguracja pozostają poza witryną.
 - W `mkdocs.yml` wymagane są `docs_dir: site` i `site_dir: build/site`. `config/pages-policy.json` określa jawnie dopuszczone pliki źródłowe, hashe SHA-256 statycznych zasobów motywu i zatwierdzone obrazy. Motyw `mkdocs` ma `highlightjs: false`, aby nie ładować kodu z CDN. Aktualizację listy uzasadnij przeglądem diff.
 - Nie używaj w ustawieniach GitHub Pages trybu „Deploy from a branch” wskazującego `main`, root ani `/docs`. Preferuj oddzielnie zatwierdzony workflow publikujący **wyłącznie zbudowany katalog `build/site/`**, z minimalnymi uprawnieniami i kontrolowanym środowiskiem. Alternatywna gałąź `gh-pages` może zawierać wyłącznie zatwierdzone pliki wynikowe.
-- Repozytorium szablonu **nie zawiera workflow publikacji**. Wynik testów, merge PR ani przygotowanie zawartości `site/` nie uruchamiają deploymentu. Włączanie Pages i publikacja są osobnymi czynnościami R3 wymagającymi zgody właściciela.
+- Workflow Explorer Pages jest ręcznie inicjowany, domyślnie bez publikacji. Wynik testów, merge PR ani przygotowanie zawartości `site/` nie uruchamiają deploymentu. Włączanie Pages i publikacja są osobnymi czynnościami R3 wymagającymi zgody właściciela.
 
 ## 2. Zawartość i nawigacja
 
@@ -35,7 +35,7 @@ Obrazuj aplikację rzeczywistymi zrzutami, fotografiami pozbawionymi metadanych 
 ## 4. Kontrola bezpieczeństwa przed każdą publikacją
 
 1. Ustal exact SHA źródeł, właściciela decyzji, docelową widoczność strony, domenę, konfigurację ustawień Pages i platformę docelową. Prywatność repozytorium **nie gwarantuje prywatności witryny**.
-2. Uruchom `python scripts/validate_pages.py`, `python -m mkdocs build --strict` i `python scripts/validate_pages.py --site-dir site`. Pierwsza kontrola obejmuje źródła, a druga także HTML i wygenerowane pliki. Budowanie nie publikuje strony.
+2. Uruchom `python scripts/validate_pages.py`, `python -m mkdocs build --strict --site-dir build/docs-preview` i `python scripts/validate_pages.py --site-dir build/docs-preview`; dodatkowo `python scripts/build_pages.py --sha "$(git rev-parse HEAD)"` i ten sam skrypt z `--check`. Walidatory obejmują odpowiednie źródła i pliki wynikowe obu profili. Budowanie nie publikuje strony.
 3. Zweryfikuj listę **wszystkich** plików w `build/site/`; sprawdź dozwolone skrypty motywu i brak niezatwierdzonych inline scripts, ścieżek wewnętrznych, sekretów, metadanych zdjęć i notatek skierowanych do agenta. Sprawdź końcowy render oraz linki z poziomu przeglądarki.
 4. Wymagaj aktualnego CI na exact SHA oraz niezależnego przeglądu publicznej zawartości. Zatwierdzenie i deployment muszą być udokumentowane odrębnie. Po wdrożeniu sprawdź **rzeczywistą** publiczną stronę i plan wycofania.
 

@@ -1,6 +1,6 @@
 # Polityka GitHub Actions
 
-Dla publicznych repozytoriów `app-*` **dopuszcza się GitHub-hosted runners** (np. `ubuntu-latest`) do krótkich, bezpiecznych testów `pull_request` i `push`. Nie ma obowiązku używania runnerów lokalnych. Zanim dodasz CI, sprawdź limity, naliczanie kosztów, uprawnienia oraz izolację środowiska; nie ponosimy dodatkowych wydatków bez autoryzacji.
+Dla publicznych repozytoriów `app-*` **dopuszcza się GitHub-hosted runners** (np. `ubuntu-latest`) do krótkich, bezpiecznych testów (także standardowy macos-15 dla WebKit, bez większych runnerów i zmian systemowych) `pull_request` i `push`. Nie ma obowiązku używania runnerów lokalnych. Zanim dodasz CI, sprawdź limity, naliczanie kosztów, uprawnienia oraz izolację środowiska; nie ponosimy dodatkowych wydatków bez autoryzacji.
 
 Szablon zawiera `.github/workflows/quality.yml`: w publicznym repo na GitHub-hosted runner uruchamia instalację przypiętych zależności walidatora, `python scripts/validate_repository.py --phase scaffold`, walidację i budowę MkDocs bez publikacji oraz `python -m unittest discover -s tests -v`. Workflow używa wyłącznie uprawnień `contents: read` i nie wydaje pakietów. Dopiero wynik faktycznego uruchomienia można traktować jako dowód PASS.
 
@@ -10,6 +10,6 @@ Wydawanie pakietów i publikacja Pages są osobnymi, jawnie zatwierdzonymi opera
 
 ## Wymagana reguła ochrony `main`
 
-Przed uznaniem szablonu za gotowy do integracji właściciel musi skonfigurować regułę (Settings → Rules → Rulesets) dla gałęzi domyślnej: **pull request wymagany przed scaleniem**, **minimum jedno zatwierdzenie od innej tożsamości niż autor**, **wymagany status check `Validate scaffold and security`** z workflow `Template quality`, blokowanie usuwania i non-fast-forward. Należy ograniczyć `bypass_mode=always` do zatwierdzonych wyjątków i unikać samodzielnego omijania kontroli przez automatyzacje. Przed włączeniem required checks potwierdź dokładną nazwę checka i jego dostępność na gałęzi.
+Przed uznaniem szablonu za gotowy do integracji właściciel musi skonfigurować regułę (Settings → Rules → Rulesets) dla gałęzi domyślnej: **pull request wymagany przed scaleniem**, **minimum jedno zatwierdzenie od innej tożsamości niż autor**, **wymagane status checks `Validate scaffold and security` oraz `Mobile WebKit compatibility`** z workflow `Template quality`, blokowanie usuwania i non-fast-forward. Należy ograniczyć `bypass_mode=always` do zatwierdzonych wyjątków i unikać samodzielnego omijania kontroli przez automatyzacje. Przed włączeniem required checks potwierdź dokładną nazwę checka i jego dostępność na gałęzi.
 
 Weryfikacja administracyjna wymaga negatywnego testu odrzuconego scalenia PR z niezaliczonym/niewykonanym CI oraz bez zatwierdzenia. Sam plik YAML, zielony workflow i zatwierdzenie przez tego samego autora **nie są egzekwowaniem ochrony**. Jeśli plan lub uprawnienia uniemożliwiają poprawną konfigurację, odnotuj `GATE_UNENFORCED / HOLD`; nie oznaczaj bramki jako zakończonej. Zmiana ustawień GitHub nie może być zastąpiona commitem w repozytorium.

@@ -15,7 +15,8 @@ next_action: verify_e4_production_candidate_exact_head_then_review
 blockers:
   - production_candidate_exact_head_ci_pending
   - pages_policy_review_and_r3_authorization_pending
-  - run_exact_head_validators
+  - mobile_and_stability_retest_pending
+  - dependency_and_license_audit_pending
   - gate_unenforced_main
   - security_contact_not_configured
   - verify_third_party_rights_and_release_approval

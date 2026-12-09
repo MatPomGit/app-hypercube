@@ -32,3 +32,5 @@ https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890: HEAD d9c6b2
 
 ## E4 kwalifikacja Pages
 Baza main 88ee9043173437976bada0b1f5e533f3e219391c: [CI PASS](https://github.com/MatPomGit/app-hypercube/actions/runs/48413693338), 100 Python, 33 Node, Chrome 158.0.8127.88 i Firefox 161.0. Nowe testy exact HEAD oczekują. Dry-run obejmuje budowę, porównanie bajtów, negatywne testy polityki, deterministyczne archiwum, smoke i upload manifestu. Brak deploymentu. Playwright testuje mobilne konteksty Chromium/WebKit, błędy inicjalizacji oraz 60 s animacji 10D i cykle reset; fizyczne urządzenia pozostają NOT_RUN.
+
+CI 48417231456: 104 Python, 33 Node, Chrome/Firefox, kandydat 10 plików i upload PASS na 4d41668. CI 48417644725 na 2cbbb66: testy podstawowe i kandydat PASS; Playwright Chromium FAIL z powodu sandboxa, WebKit Linux zgłasza brak bibliotek, audyt zależności pominięty. Poprawka: systemowy Chrome z sandboxem, WebKit na standardowym macos-15, bez sudo. Nowy HEAD wymaga pełnej regresji.

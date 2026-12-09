@@ -1,4 +1,6 @@
+import io
 import json
+import tarfile
 from pathlib import Path
 import shutil
 import sys
@@ -23,6 +25,12 @@ class PagesBuildTests(unittest.TestCase):
         self.assertEqual(archive(files), archive(public_bytes(self.root)))
         self.assertIn("LICENSE.txt", files)
         self.assertIn("NOTICE.txt", files)
+        # Prove restoration of the approved archive without accepting untrusted members.
+        with tarfile.open(fileobj=io.BytesIO(archive(files))) as tar:
+            self.assertTrue(all(m.isfile() or m.isdir() for m in tar.getmembers()))
+            restored = self.output.parent / 'restored'
+            tar.extractall(restored, filter='data')
+        self.assertEqual(files, verify(self.root, restored))
 
     def test_extra_and_tampered_output(self):
         build(self.root, self.output)
@@ -42,6 +50,18 @@ class PagesBuildTests(unittest.TestCase):
             path.write_text(original + suffix)
             with self.assertRaises(ValueError):
                 public_bytes(self.root)
+
+    def test_unapproved_html_and_css_resources(self):
+        html = self.root / 'src/web/index.html'
+        original = html.read_text()
+        html.write_text(original.replace('./style.css', './private.css'))
+        with self.assertRaises(ValueError):
+            public_bytes(self.root)
+        html.write_text(original)
+        css = self.root / 'src/web/style.css'
+        css.write_text(css.read_text() + '\\n@import "private.css";')
+        with self.assertRaises(ValueError):
+            public_bytes(self.root)
 
     def test_symlink_and_policy_change(self):
         path = self.root / "src/web/style.css"

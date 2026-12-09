@@ -5,6 +5,7 @@
 Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Wireframe Canvas 2D z matematyczną kamerą; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
 ## Uruchomienie lokalne
+Przygotowanie pakietu wymaga Python 3.12 i PyYAML (w izolowanym venv; wersja w requirements-ci.txt). Przy kolejnym buildzie użyj czystego katalogu wyjściowego.
 ```sh
 python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
 python -m http.server 8000 --bind 127.0.0.1 --directory build/site
@@ -16,6 +17,7 @@ Otwórz http://127.0.0.1:8000/ w przeglądarce. Nie wymaga instalacji aplikacji.
 node --test tests/web/*.test.mjs
 python scripts/build_web.py
 python scripts/build_web.py --check
+python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
 python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
 python tests/web/smoke_browser.py --artifact build/site
 ```

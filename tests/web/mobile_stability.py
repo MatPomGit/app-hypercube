@@ -3,11 +3,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 from pathlib import Path
 from threading import Thread
+import argparse
 import json
 import shutil
 import statistics
 import tempfile
-import time
 
 from playwright.sync_api import sync_playwright
 
@@ -30,6 +30,19 @@ def test_mobile(browser, kind, url):
     for width in (320, 390):
         page.set_viewport_size({"width": width, "height": 844})
         check(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), "layout overflow")
+    if kind == "chromium":
+        page.evaluate("scrollTo(0,0)")
+        bounds = page.locator("#scene").bounding_box()
+        x = bounds['x'] + bounds['width'] * 0.3
+        y = bounds['y'] + bounds['height'] * 0.5
+        cdp = context.new_cdp_session(page)
+        yaw = page.locator("#yaw").input_value()
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        for dx in (20, 40, 60):
+            cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x+dx,'y':y}]})
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        check(page.locator('#yaw').input_value() != yaw, 'touch drag orbit')
+        cdp.detach()
     page.locator("#dimension").select_option("10")
     check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")
     page.locator("#reset").tap()
@@ -52,6 +65,9 @@ def stability(browser, url):
     page.wait_for_function("document.querySelector('#status').textContent === 'Ready'")
     page.locator("#dimension").select_option("10")
     page.locator("#planes input").evaluate_all("(nodes) => nodes.forEach(n => n.checked=true)")
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("HeapProfiler.collectGarbage")
+    heap_before = cdp.send("Runtime.getHeapUsage")["usedSize"]
     page.locator("#play").click()
     frames = page.evaluate("""() => new Promise(resolve => {
         const times=[]; let first=null, previous=null;
@@ -67,16 +83,24 @@ def stability(browser, url):
     check(len(frames) > 0, "no animation frames")
     p95 = sorted(frames)[int(0.95 * (len(frames)-1))]
     print(json.dumps({"duration_s": 60, "frames": len(frames), "median_ms": statistics.median(frames),
-                      "p95_ms": p95, "heap_bytes": page.evaluate("performance.memory?.usedJSHeapSize ?? null")}))
+                      "p95_ms": p95, "heap_before_bytes": heap_before}))
     check(p95 <= 50, f"10D p95 {p95} ms")
     check(page.locator("#status").inner_text() == "Ready", "10D runtime failed")
     for _ in range(20):
         page.locator("#play").click()
+        page.wait_for_function("document.querySelector('#angle').value !== '25'")
         page.locator("#reset").click()
+    cdp.send('HeapProfiler.collectGarbage')
+    heap_after = cdp.send('Runtime.getHeapUsage')['usedSize']
+    print(json.dumps({'heap_after_bytes': heap_after, 'delta_bytes': heap_after-heap_before}))
+    check(heap_after - heap_before <= 8 * 1024**2, 'retained JS heap grew > 8 MiB')
     check(not errors, errors)
     page.close()
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--browser', choices=('chromium', 'webkit'), required=True)
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(ROOT / "build/site", Path(tmp) / "app-hypercube")
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=tmp))
@@ -85,9 +109,9 @@ def main():
         url = f"http://127.0.0.1:{server.server_port}/app-hypercube/"
         try:
             with sync_playwright() as p:
-                for kind in ("chromium", "webkit"):
+                for kind in (args.browser,):
                     # Playwright Chromium defaults to disabled sandbox; require it explicitly.
-                    options = {"chromium_sandbox": True} if kind == "chromium" else {}
+                    options = {"channel": "chrome", "chromium_sandbox": True} if kind == "chromium" else {}
                     browser = getattr(p, kind).launch(**options)
                     try:
                         test_mobile(browser, kind, url)
@@ -98,6 +122,12 @@ def main():
                             page.goto(url)
                             page.wait_for_function("document.querySelector('#status').dataset.error === 'true'")
                             check(page.locator("aside").evaluate("(el) => el.inert"), "failed start controls")
+                            page.close()
+                            page = browser.new_page()
+                            page.add_init_script("HTMLCanvasElement.prototype.getContext = () => null")
+                            page.goto(url)
+                            page.wait_for_function("document.querySelector('#status').dataset.error === 'true'")
+                            check(page.locator("aside").evaluate("(el) => el.inert"), "missing Canvas controls")
                             page.close()
                     finally:
                         browser.close()
