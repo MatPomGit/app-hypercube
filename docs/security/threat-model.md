@@ -1,18 +1,15 @@
 # Model zagrożeń aplikacji
 
-**Ocena ryzyka: NOT_ASSESSED.** To lista obowiązkowych obszarów analizy, nie potwierdzenie zabezpieczeń. Decyzję architektoniczną dotyczącą granic bezpieczeństwa dokumentuje [ADR-0002](../adr/0002-security-boundaries.md).
+**Status: PROPOSED / NOT_VERIFIED.** Projekt lokalnej aplikacji przeglądarkowej, bez backendu. Brak pomiarów uczestników w MVP.
 
-## Minimalna analiza po rozpoczęciu implementacji
-
-Dla każdej faktycznej granicy zaufania, zasobu i przepływu z [data-flow](../architecture/data-flow.md) opisz zagrożenie, scenariusz ataku, prawdopodobieństwo, skutek, kontrolę i dowód jej działania. Oznacz jako `NOT_APPLICABLE` tylko uzasadnione pominięcia.
-
-| Obszar | Pytanie do zweryfikowania | Status szablonu |
+| Zagrożenie | Planowana kontrola | Dowód |
 | --- | --- | --- |
-| Tożsamość i dostęp | Czy użytkownicy/usługi mogą podszyć się pod inne podmioty? | NOT_ASSESSED |
-| Wejście i eksport | Czy zewnętrzne dane mogą spowodować nieprawidłowy stan lub wyciek? | NOT_ASSESSED |
-| Zależności | Czy paczki/SDK mają zweryfikowane wersje, licencje i pochodzenie? | NOT_ASSESSED |
-| Poufność i prywatność | Czy dane trafiają wyłącznie do uprawnionych odbiorców? | NOT_ASSESSED |
-| Odporność | Czy przerwanie procesu, sieci lub urządzenia pozostawia spójne dane? | NOT_ASSESSED |
-| Publikacja | Czy pakiet, log i artefakt wydania nie ujawniają prywatnych informacji? | NOT_ASSESSED |
+| Niezweryfikowane zależności | Lockfile, przegląd pochodzenia i licencji, izolowany CI bez sekretów | NOT_RUN |
+| Wstrzyknięcie treści | Brak dynamicznego HTML z nieufnych wejść; walidacja parametrów | NOT_RUN |
+| Przeciążenie CPU/GPU lub osobliwości | Wymiar 2..10, ograniczona liczba elementów, jawny błąd projekcji, zwalnianie zasobów | NOT_RUN |
+| Ujawnienie danych | Brak telemetrii, CDN i przesyłania wyników; kontrola sieci i zawartości buildu | NOT_RUN |
+| Utrata sesji Lab | Transakcyjny zapis, status częściowej sesji i lokalny eksport | NOT_RUN |
+| Fałszywy wynik czasowy | Monotoniczny zegar, flagi jakości, zewnętrzna kwalifikacja chronometrii | NOT_RUN |
+| Ujawnienie w Pages | Allowlista, ręczny audyt artefaktu, osobna zgoda publikacyjna | NOT_RUN |
 
-Przed przetwarzaniem danych rzeczywistych i przed wydaniem przeprowadź ocenę adekwatną do konkretnej aplikacji. Wpisz wyniki testów oraz ryzyka rezydualne do PR i powiąż z [SECURITY.md](../../SECURITY.md) i [Prywatnością](../privacy.md). Nie uznawaj listy kontrolnej za zakończony audyt.
+Przyszłe dane pseudonimizowane wymagają odrębnej oceny prawnej, etycznej i retencji. Lokalny profil przeglądarki i wyeksportowany plik pozostają granicami zaufania; nie deklarujemy szyfrowania aplikacyjnego. Brak danych badawczych i identyfikujących w Git. Przed wydaniem skonfigurować prywatny kanał zgłoszeń. Zobacz [SECURITY](../../SECURITY.md), [przepływy](../architecture/data-flow.md), [prywatność](../privacy.md).

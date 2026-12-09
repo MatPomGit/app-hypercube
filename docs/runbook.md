@@ -1,18 +1,23 @@
-# Instrukcja operacyjna (runbook)
+# Runbook
 
-**Stan: NOT_CONFIGURED.** Ten plik nie opisuje działającego serwisu ani dostępu do hosta.
+Status NOT_CONFIGURED / PLANNED. Repozytorium zawiera scaffold; nie ma uruchamialnego Explorer.
 
-## Po pierwszym uruchomieniu aplikacji
+## Obecne kontrole
+W izolowanym środowisku z przypiętymi requirements-ci.txt:
+```sh
+python scripts/validate_repository.py --phase scaffold
+python scripts/validate_documentation.py
+python scripts/validate_pages.py
+python scripts/roadmap_progress.py
+python -m unittest discover -s tests -v
+```
+Wyniki należy raportować z dokładnym SHA. Przykład CLI szablonu jest syntetyczny, nie jest smoke aplikacji.
 
-Podaj zweryfikowane polecenia instalacji, uruchomienia i zatrzymania **jedynie na posiadanym lub zatwierdzonym środowisku**, identyfikator wersji, porty i logi bez danych wrażliwych. Opisz kryteria zdrowia aplikacji, typowe objawy usterek, diagnostykę tylko do odczytu, sposób backupu/odtworzenia, rollback, aktualizację zależności i właściciela kontaktu. Jeśli program jest aplikacją lokalną, nie twórz fikcyjnej procedury usługi systemowej.
+## Po implementacji
+Przewidywane polecenia z katalogu manifestu Web: npm ci, npm run dev, npm run build, npm test, testy Playwright; konkretne skrypty i wersje udokumentować po implementacji. Nie instalować globalnie, nie korzystać z płatnego compute. Diagnostyka: brak WebGL2 -> komunikat i zakończenie renderera; błąd projekcji -> jawny stan i możliwość resetu; błąd build -> sprawdzić lockfile i wersje. Test w rzeczywistej przeglądarce i kontrola sieci. Przy zmianie wymiaru i zamknięciu widoku zwalniać nieużywane zasoby GPU.
 
-Przed każdą operacją modyfikującą środowisko sprawdź uprawnienia, właściwy SHA, izolację, możliwe działania uboczne i dostępność zasobów. Nie przerywaj obliczeń innych osób i nie udostępniaj prywatnych logów. Brak środowiska oznacza `NOT_RUN`.
+## Przyszłe sesje Lab
+Brak miejsca w IndexedDB lub błąd transakcji -> zatrzymać pomiar, zachować już zapisane dane i zgłosić stan; eksport tylko lokalnie. Nie usuwać danych automatycznie po awarii, nie wysyłać logów z pomiarami do repo. Przed aktualizacją aplikacji zakończyć aktywną sesję. Retencja i usuwanie według zatwierdzonego protokołu.
 
-Zobacz [instalację](installation.md), [wdrożenie](architecture/deployment.md), [wydania](releases.md) i [obsługę incydentów](security/incident-response.md).
-
-## Uruchamianie Python
-
-`python run.py` tworzy lokalne `.venv`, instaluje zależności runtime z przypiętych manifestów (jeżeli są zadeklarowane) i przekazuje argumenty aplikacji. Kolejny start nie instaluje ponownie niezmienionych zależności. W szablonie dostosuj `ENTRY` i `REQUIREMENTS` do aplikacji. Python 3.11+, ewentualnie Git i dostęp do źródeł pakietów, pozostają wymaganiami wstępnymi. Przy awarii napraw przyczynę i ponów start; nie instaluj globalnie. Do czystego odtworzenia użyj nowego checkoutu lub odtwórz wyłącznie lokalne `.venv` po zabezpieczeniu danych.
-
-
-Linux: uruchom `run.sh` dwuklikiem (jeśli menedżer plików wykonuje skrypty) albo `./run.sh` w terminalu. Skrypt ma prawo wykonywania w Git i deleguje do `run.py`; argumenty CLI są przekazywane bez zmian. Jeśli menedżer otwiera tekst, wybierz Uruchom lub uruchom w terminalu.
+## Publikacja i rollback
+Patrz [wdrożenie](architecture/deployment.md), [Pages](pages.md), [wydania](releases.md). Na etapie projektu rollback oznacza pozostawienie main bez zmian. R3: nie publikować i nie zmieniać ustawień bez odrębnej zgody. GATE_UNENFORCED / HOLD: brak wymuszonej ochrony main na bazowym SHA. Nie scalać do czasu spełnienia bramek. Prywatny kanał bezpieczeństwa do konfiguracji przed wydaniem.

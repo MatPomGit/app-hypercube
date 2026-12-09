@@ -1,27 +1,30 @@
-# Architektura aplikacji
+# Hypercube Explorer: architektura
 
-**Stan: SCAFFOLD / NOT_DEFINED.** Szablon nie zawiera gotowego produktu. Referencyjne CLI generuje dane syntetyczne i nie jest adapterem sprzętowym.
+**Projekt 1.0.0 | 2026-12-09 | E2.0 | PLANNED.** Stan kodu: scaffold. Baza: 7451d95cb972640612d29d27ed389af634c252ab. Zakres: [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1). Aplikacja webowa do eksploracji geometrii nD i w kolejnych wydaniach do badań poznania przestrzennego.
 
-## Kontekst i cel
+## Granice systemu
+Przeglądarka pobiera statyczny pakiet HTML/CSS/JS. Obliczenia i interakcja zachodzą lokalnie. Brak planowanego backendu, kont i telemetrii. Eksperymenty w przyszłości zapisują dane wyłącznie lokalnie; nie kierują ich do GitHub Pages. Repozytorium posiada kod aplikacji i publiczne kontrakty; odrębne repozytoria badawcze przypinają wersję lub SHA. Nie kopiujemy bibliotek ani implementacji do projektów badawczych.
 
-Po utworzeniu `app-*` opisz rzeczywistego użytkownika, najważniejszy przypadek użycia, ograniczenia systemu i odpowiedzialność repozytorium. Zapisz konkretne systemy zewnętrzne i interfejsy tylko po ich wdrożeniu lub jednoznacznie oznacz je jako planowane.
+## Docelowe moduły
+```text
+UI Explorer -> geometry nD -> rotation nD -> projection 3D -> renderer
+UI Lab (później) -> protocol + trial engine -> ten sam pipeline
+trial engine -> local persistence -> versioned export
+```
+Zależności jednokierunkowe: geometria i projekcja nie importują DOM, Three.js ani zegara. Renderer konsumuje zweryfikowane współrzędne 3D, nie zmienia struktury nD. Warstwa UI posiada stan interakcji. Lab używa tego samego silnika, lecz własnego zamrożonego stanu sesji; ustawienia Explorer nie modyfikują prób.
 
-## Kanoniczne granice
+TypeScript, Three.js, Vite bez frameworka UI; WebGL2; wersje i lockfile zostaną ustalone przy implementacji. Testy TypeScript i przeglądarkowe, istniejące walidatory Python pozostają obowiązkowe. Kod w src/web/, testy w tests/. Nie dodajemy zależności, backendu ani abstrakcji przed ich wykorzystaniem.
 
-- **Source of truth:** to repozytorium posiada kod aplikacji i publiczne kontrakty.
-- **Upstream:** zależności muszą mieć wersjonowane wydania, lockfile lub przypięty SHA/digest, w zakresie obsługiwanym przez dany ekosystem.
-- **Downstream:** `msc-*` i inne odbiorniki korzystają ze stabilnego wydania lub ustalonego SHA, a nie z kopii źródła.
-- **Platformy:** jedna stała gałąź `main`; kod w `src/desktop/`, `src/android/`, `src/web/` zależnie od potrzeb; `src/common/` opcjonalnie.
-- **Moduły:** adaptery sprzętowe, UI/rendering, I/O i logika domenowa są rozdzielane, gdy powstają takie komponenty.
-- **Dane:** eksport jest wersjonowany przez [config/events.schema.json](config/events.schema.json), a faktyczne przepływy wymagają oceny prywatności.
-- **Odtwarzalność:** dokumentuj środowisko, konfigurację, jednostki, zależności oraz wynik rzeczywistych testów.
+## Zakres MVP 0.1.0
+Hipersześciany 2–10D, start 4D, projekcja ortogonalna/perspektywiczna, wybrane płaszczyzny rotacji, animacja, pauza, reset, kamera i czytelne statystyki. Przy błędzie WebGL wyświetlić komunikat. Pierwsze wydanie nie zbiera danych uczestników i nie zawiera eksperymentu.
 
-## Dokumentacja powiązana
+## Szczegóły
+- [Komponenty](docs/architecture/components.md)
+- [Przepływ danych](docs/architecture/data-flow.md)
+- [Wdrożenie](docs/architecture/deployment.md)
+- [Kontrakty](docs/contracts.md)
+- [Specyfikacja eksperymentu](docs/mental-rotation.md)
+- [Model zagrożeń](docs/security/threat-model.md)
+- [Runbook](docs/runbook.md)
 
-Szczegółowe źródła prawdy: [komponenty](docs/architecture/components.md), [przepływy danych](docs/architecture/data-flow.md), [topologia](docs/architecture/deployment.md), [model zagrożeń](docs/security/threat-model.md) i [ADR](docs/adr/README.md). Właściciel kontraktu i decyzje nie powinny być powielane w wielu dokumentach.
-
-**Przy pierwszej implementacji:** zastąp stan `NOT_DEFINED` diagramem aktualnych granic (np. C4 Context/Container), opisz rzeczywiste komponenty i ich źródła, wskaż kontrakty i testy. Nie przedstawiaj planu jako działającego środowiska. Zmiany architektury i dokumentacji wprowadzaj w tym samym PR. Limity: [standard dokumentacji](docs/documentation.md).
-
-## Minimalny opis docelowy
-
-Utrzymuj cel, granice, tabelę rzeczywistych modułów z lokalizacją w `src/`, kontrakty i zależności, prosty diagram przepływu (tekst lub Mermaid), platformy, wdrożenie i ograniczenia. Rozdziel plan od implementacji i odsyłaj do `docs/architecture/` oraz ADR. Przy zmianie architektury aktualizuj dokument w tym samym PR i wskaż testy kontraktów. Nie twórz warstw bez potrzeby. Limit: 12 000 znaków Unicode.
+Brak dowodów wykonania modułów. Publikacja i zmiany ustawień GitHub wymagają odrębnej autoryzacji.

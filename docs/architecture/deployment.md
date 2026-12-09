@@ -1,11 +1,7 @@
-# Topologia uruchomienia i wdrożenia
+# Topologia wdrożenia
 
-**Status: NOT_DEPLOYED.** Kopia szablonu nie oznacza uruchomionej usługi.
+Status: NOT_DEPLOYED. Docelowy runtime: przeglądarka z WebGL2. Kod aplikacji w src/web/. Planowane środowisko developerskie: lokalny Vite w izolacji; testowy build statyczny i Playwright Chromium/Firefox. Node LTS i wersje zależności zostaną przypięte podczas E3/E4 na podstawie kompatybilności. Nie wymaga usług ani uprawnień sprzętowych.
 
-## Po powstaniu aplikacji
+Produkcja docelowo GitHub Pages pod /app-hypercube/. Respektować źródła publiczne site/ i zatwierdzone zasoby; zaprojektować deterministyczny etap skopiowania wyłącznie zbudowanych zasobów aplikacji do izolowanego build/site/ zgodnie z polityką Pages. Nie publikować źródeł technicznych ani docs/. Aktualizacja allowlisty i walidacja artefaktu wymagana przed publikacją. Bez CDN. Build i testy w CI nie wdrażają. Zachować istniejące kontrole Python i MkDocs; docelową integrację walidatora z bundlami przetestować przed jakąkolwiek publikacją.
 
-Opisz oddzielnie środowiska develop/test/staging/production (tylko te rzeczywiście stosowane), wymagane runtime, porty, uprawnienia, zależności i lokalizacje konfiguracji. Nie zamieszczaj haseł, pełnych prywatnych ścieżek, adresów uczestników ani tokenów.
-
-Każde wdrożenie powinno mieć identyfikator wydania i commit SHA, plan migracji, kopię zapasową gdy modyfikuje dane, procedurę rollbacku, smoke test, obserwowalne kryteria zdrowia oraz raport wykonania. Instalacja pakietu, działający proces i zweryfikowany przypadek użycia to trzy różne stany.
-
-Zmiany środowisk produkcyjnych muszą respektować rzeczywiste uprawnienia i lokalne polityki hosta. Scalenie PR nie upoważnia do automatycznego restartu usług. Używaj [runbook](../runbook.md), [instalacji](../installation.md) i [wydań](../releases.md).
+R3: włączenie Pages, ustawienia ochrony main i publikacja wymagają jawnej zgody. Rollback: przywrócenie uprzednio sprawdzonego artefaktu po autoryzacji; brak bieżącego artefaktu produkcyjnego. Dowód wdrożenia obejmuje SHA, zawartość pakietu, URL i rzeczywisty smoke. NOT_RUN.
