@@ -22,4 +22,10 @@ Testy wykonuj w izolowanym środowisku, z minimalnymi uprawnieniami i bez ujawni
 
 ## Kontrola publicznej witryny
 
-CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` oraz `python scripts/validate_pages.py --site-dir site`. Sprawdza zgodność kodu z bieżącym SHA `pull_request.head.sha` (lub SHA zdarzenia push); poprawny test PR nie jest testem konfiguracji GitHub Pages ani zgodą na publikację.
+CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` oraz `python scripts/validate_pages.py --site-dir build/site`. Sprawdza zgodność kodu z bieżącym SHA `pull_request.head.sha` (lub SHA zdarzenia push); poprawny test PR nie jest testem konfiguracji GitHub Pages ani zgodą na publikację.
+
+## Testy Web (nowe CI oczekuje)
+Macierz szczegółowa w [planie MVP](implementation.md). Testy domenowe są niezależne od DOM; smoke Chrome/Firefox uruchamia faktyczny statyczny pakiet w izolowanym profilu. Sprawdza obraz, animację/pauzę, reset, projekcję, zmianę wymiaru, klawiaturę, responsywność i zasoby. Pakiet testowy ma ścisłą listę plików; nie jest artefaktem zatwierdzonym do publikacji. Nie wyłącza się sandboxa. Testy scaffold nie zastępują żadnego z tych dowodów. Przyszłe badania chronometrii wymagają osobnego pomiaru fizycznego ekspozycji i wejścia; test syntetyczny potwierdza jedynie logikę.
+
+## Dowód i kontrola pakietu E5
+https://github.com/MatPomGit/app-hypercube/actions/runs/48411394890: HEAD d9c6b23ea063d41fe239bc889cdc56f68d132367, 93 Python + 33 Node oraz Chrome/Firefox PASS. Nowe testy budowy pakietu: reprodukowalność, brakujące/nadmiarowe pliki, symlink, zmodyfikowane bajty i zachowanie istniejącego katalogu. CI buduje build/web i podaje ten sam zweryfikowany pakiet do smoke. Wynik nowego HEAD oczekuje. Kontrola kandydacka nie zastępuje niezależnego audytu publicznej treści.

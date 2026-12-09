@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- 2026-12-09: potwierdzono smoke Chrome i Firefox na HEAD d9c6b23; dodano deterministyczną budowę i weryfikację statycznego pakietu Explorer, testy negatywne i smoke z tego samego pakietu. Bez zmian polityki Pages i bez publikacji.
+
+- 2026-12-09: rozszerzono smoke do Chrome/Firefox z lokalnym raportem, kontrolą animacji, pauzy, rozmiaru okna i zasobów; preferencja systemowego Chrome po awarii sandboxa Chromium. Dodano test braku Canvas, ograniczono powtarzanie komunikatów live region i wprowadzono ścisłą listę plików pakietu testowego.
+
+- 2026-12-09: dodano statyczny Explorer z natywnymi modułami ES i Canvas 2D, kamerą 3D, kontrolkami rotacji, projekcji, animacji i wymiaru. Zastąpiono TypeScript w domenie równoważnymi modułami JS bez duplikacji; brak zależności npm. Dodano testy kamery i smoke Chromium. Publikacja i walidacja pozostają odrębne.
+
+- 2026-12-09: dodano czyste moduły geometrii hipersześcianów 2D–10D, rotacji Givensa i projekcji ortogonalnej/perspektywicznej oraz 30 testów domenowych. Naprawiono fixture testu inicjalizatora po konfiguracji metadanych. Renderer pozostaje do implementacji.
+
+- 2026-12-09: skonfigurowano metadane Hypercube Explorer (profil Web); opracowano architekturę, plan MVP i projekt protokołu MR01. Kod użytkowy oraz walidacja pomiarowa pozostają do wykonania.
+
 - 2026-11-29: doprecyzowano ARCHITECTURE.md, polecenia agentów i limity dokumentacji.
 
 - 2026-11-29: ROADMAP M0–M7, obliczanie postępu i walidacja CI.

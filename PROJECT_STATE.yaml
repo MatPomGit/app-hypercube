@@ -1,18 +1,21 @@
 schema_version: 1
 template_version: "1.0.0"
 repository_type: app
-component_id: REPLACE_COMPONENT_ID
+component_id: app-hypercube
 programme: null
-owner: REPLACE_OWNER
-updated: null
+owner: Mateusz Pomianek
+updated: '2026-12-09'
 lifecycle: scaffold
 evidence_status: not_run
 device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: configure_component_and_run_scaffold_validator
+next_action: verify_e5_static_candidate_exact_head_then_review
 blockers:
-  - replace_template_metadata
-  - run_local_tests
+  - static_candidate_exact_head_ci_pending
+  - pages_publication_policy_and_authorization_pending
+  - run_exact_head_validators
+  - gate_unenforced_main
+  - security_contact_not_configured
   - verify_third_party_rights_and_release_approval

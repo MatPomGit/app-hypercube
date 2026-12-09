@@ -51,3 +51,15 @@ jobs:
         run: python scripts/validate_pages.py --site-dir build/site
       - name: Run unit, smoke and negative tests
         run: python -m unittest discover -s tests -v
+      - name: Set up Node for pure geometry tests
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.16.0'
+      - name: Test n-dimensional geometry and projection
+        run: node --test tests/web/*.test.mjs
+      - name: Build and verify static Web candidate
+        run: |
+          python scripts/build_web.py
+          python scripts/build_web.py --check
+      - name: Smoke static Explorer in Chrome and Firefox
+        run: python tests/web/smoke_browser.py --artifact build/web

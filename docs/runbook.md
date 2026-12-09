@@ -1,18 +1,29 @@
-# Instrukcja operacyjna (runbook)
+# Runbook
 
-**Stan: NOT_CONFIGURED.** Ten plik nie opisuje działającego serwisu ani dostępu do hosta.
+Status: IMPLEMENTED / NOT_VERIFIED, NOT_DEPLOYED.
 
-## Po pierwszym uruchomieniu aplikacji
+## Lokalny Explorer
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory src/web
+```
+Otworzyć http://127.0.0.1:8000/. Zatrzymać Ctrl+C. Bez npm, kont i serwera aplikacyjnego. Przy błędzie modułu użyć HTTP(S), nie file://. Przy braku Canvas 2D użyć zgodnej przeglądarki. Przy problemie projekcji reset przywraca ustawienia domyślne. W 10D obraz może być gęsty; dostępne kolorowanie osi i wyłączanie punktów.
 
-Podaj zweryfikowane polecenia instalacji, uruchomienia i zatrzymania **jedynie na posiadanym lub zatwierdzonym środowisku**, identyfikator wersji, porty i logi bez danych wrażliwych. Opisz kryteria zdrowia aplikacji, typowe objawy usterek, diagnostykę tylko do odczytu, sposób backupu/odtworzenia, rollback, aktualizację zależności i właściciela kontaktu. Jeśli program jest aplikacją lokalną, nie twórz fikcyjnej procedury usługi systemowej.
+## Walidacja
+```sh
+python scripts/validate_repository.py --phase scaffold
+python scripts/validate_documentation.py
+python scripts/validate_pages.py
+python scripts/roadmap_progress.py
+python -m unittest discover -s tests -v
+node --test tests/web/*.test.mjs
+python scripts/build_web.py
+python scripts/build_web.py --check
+python tests/web/smoke_browser.py --artifact build/web
+```
+Node 22.16.0, Python z przypiętymi wymaganiami walidatora w izolacji, zainstalowane Chrome/Chromium i Firefox. Smoke pod prefiksem projektu, z tymczasowym profilem i włączonym sandboxem. Parametr --browser chromium/firefox pozwala odtworzyć pojedynczy test. Przy błędzie sandboxa sprawdzić dostępność systemowego Chrome; nie wyłączać sandboxa. Test zgłasza brak przeglądarki jako UNAVAILABLE i kończy kodem niezerowym. Nie uruchamiać niezaufanego kodu na stałym hoście. Raportować exact SHA; wynik poprzedniego CI nie potwierdza nowego HEAD.
 
-Przed każdą operacją modyfikującą środowisko sprawdź uprawnienia, właściwy SHA, izolację, możliwe działania uboczne i dostępność zasobów. Nie przerywaj obliczeń innych osób i nie udostępniaj prywatnych logów. Brak środowiska oznacza `NOT_RUN`.
+## Przyszły Lab
+Brak zbierania danych w MVP. Po implementacji Lab błąd zapisu zatrzymuje pomiar; eksport lokalny, brak pomiarów w logach repozytorium, retencja według zatwierdzonego protokołu.
 
-Zobacz [instalację](installation.md), [wdrożenie](architecture/deployment.md), [wydania](releases.md) i [obsługę incydentów](security/incident-response.md).
-
-## Uruchamianie Python
-
-`python run.py` tworzy lokalne `.venv`, instaluje zależności runtime z przypiętych manifestów (jeżeli są zadeklarowane) i przekazuje argumenty aplikacji. Kolejny start nie instaluje ponownie niezmienionych zależności. W szablonie dostosuj `ENTRY` i `REQUIREMENTS` do aplikacji. Python 3.11+, ewentualnie Git i dostęp do źródeł pakietów, pozostają wymaganiami wstępnymi. Przy awarii napraw przyczynę i ponów start; nie instaluj globalnie. Do czystego odtworzenia użyj nowego checkoutu lub odtwórz wyłącznie lokalne `.venv` po zabezpieczeniu danych.
-
-
-Linux: uruchom `run.sh` dwuklikiem (jeśli menedżer plików wykonuje skrypty) albo `./run.sh` w terminalu. Skrypt ma prawo wykonywania w Git i deleguje do `run.py`; argumenty CLI są przekazywane bez zmian. Jeśli menedżer otwiera tekst, wybierz Uruchom lub uruchom w terminalu.
+## Publikacja
+[Wdrożenie](architecture/deployment.md), [Pages](pages.md), [wydania](releases.md). Pakiet build/web zawiera dokładnie siedem plików Explorer, a build/site pozostaje osobną witryną informacyjną MkDocs. Builder odrzuca istniejący katalog wyjściowy; do ponownego zbudowania użyć czystego checkoutu lub samodzielnie usunąć wyłącznie poprzedni wygenerowany pakiet po sprawdzeniu ścieżki. Produkcyjna polityka Pages i osobna autoryzacja nadal wymagane. R3: nie publikować i nie zmieniać ustawień bez odrębnej zgody. GATE_UNENFORCED / HOLD: brak wymuszonej ochrony main. Prywatny kanał bezpieczeństwa do konfiguracji. Rollback przez pozostawienie main bez zmian.

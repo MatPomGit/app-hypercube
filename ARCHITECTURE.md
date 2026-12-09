@@ -1,27 +1,18 @@
-# Architektura aplikacji
+# Hypercube Explorer: architektura
 
-**Stan: SCAFFOLD / NOT_DEFINED.** Szablon nie zawiera gotowego produktu. Referencyjne CLI generuje dane syntetyczne i nie jest adapterem sprzętowym.
+**Projekt 1.1.0 | 2026-12-09 | E4.0 | IMPLEMENTED / NOT_VERIFIED.** Explorer w Draft PR #2; Mental Rotation Lab pozostaje planowany. [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1).
 
-## Kontekst i cel
+Przeglądarka pobiera statyczne HTML, CSS i natywne ES modules. Brak backendu, kont i telemetrii w MVP; brak zewnętrznych zależności runtime. Obliczenia i interakcja lokalne. Projekt badawczy przypina wydanie lub SHA. Dane uczestników poza MVP i repozytorium.
 
-Po utworzeniu `app-*` opisz rzeczywistego użytkownika, najważniejszy przypadek użycia, ograniczenia systemu i odpowiedzialność repozytorium. Zapisz konkretne systemy zewnętrzne i interfejsy tylko po ich wdrożeniu lub jednoznacznie oznacz je jako planowane.
+```text
+Explorer UI -> geometry nD -> rotations -> projection 3D -> camera -> Canvas 2D
+Future Lab -> protocol + trial engine -> same geometry pipeline
+Future trial engine -> local persistence -> versioned export
+```
 
-## Kanoniczne granice
+Domena nie importuje DOM, renderera ani zegara. Renderer konsumuje współrzędne 3D; ekranowa kamera jest ortogonalna. UI posiada stan interakcji. Lab otrzyma odrębny zamrożony stan sesji. Zmiana z planowanego Three.js/Vite na natywne moduły i Canvas wynika z KISS oraz niedostępności npm; [ADR-0004](docs/adr/0004-native-wireframe.md) jest propozycją do przeglądu. Node wyłącznie dla testów, Python dla kontroli repozytorium. Brak bundlera.
 
-- **Source of truth:** to repozytorium posiada kod aplikacji i publiczne kontrakty.
-- **Upstream:** zależności muszą mieć wersjonowane wydania, lockfile lub przypięty SHA/digest, w zakresie obsługiwanym przez dany ekosystem.
-- **Downstream:** `msc-*` i inne odbiorniki korzystają ze stabilnego wydania lub ustalonego SHA, a nie z kopii źródła.
-- **Platformy:** jedna stała gałąź `main`; kod w `src/desktop/`, `src/android/`, `src/web/` zależnie od potrzeb; `src/common/` opcjonalnie.
-- **Moduły:** adaptery sprzętowe, UI/rendering, I/O i logika domenowa są rozdzielane, gdy powstają takie komponenty.
-- **Dane:** eksport jest wersjonowany przez [config/events.schema.json](config/events.schema.json), a faktyczne przepływy wymagają oceny prywatności.
-- **Odtwarzalność:** dokumentuj środowisko, konfigurację, jednostki, zależności oraz wynik rzeczywistych testów.
+## MVP
+Hipersześciany 2–10D; start 4D; ortogonalne/perspektywiczne redukcje nD; wybrane płaszczyzny w określonej kolejności; wspólny kąt i prędkość; animacja, pauza, reset, kamera i statystyki. Wireframe, brak wypełnionych brył, brak pomiarów. Brak Canvas 2D powoduje jawny komunikat. Aplikacja działa przez HTTP(S); obsługa file:// nie jest deklarowana.
 
-## Dokumentacja powiązana
-
-Szczegółowe źródła prawdy: [komponenty](docs/architecture/components.md), [przepływy danych](docs/architecture/data-flow.md), [topologia](docs/architecture/deployment.md), [model zagrożeń](docs/security/threat-model.md) i [ADR](docs/adr/README.md). Właściciel kontraktu i decyzje nie powinny być powielane w wielu dokumentach.
-
-**Przy pierwszej implementacji:** zastąp stan `NOT_DEFINED` diagramem aktualnych granic (np. C4 Context/Container), opisz rzeczywiste komponenty i ich źródła, wskaż kontrakty i testy. Nie przedstawiaj planu jako działającego środowiska. Zmiany architektury i dokumentacji wprowadzaj w tym samym PR. Limity: [standard dokumentacji](docs/documentation.md).
-
-## Minimalny opis docelowy
-
-Utrzymuj cel, granice, tabelę rzeczywistych modułów z lokalizacją w `src/`, kontrakty i zależności, prosty diagram przepływu (tekst lub Mermaid), platformy, wdrożenie i ograniczenia. Rozdziel plan od implementacji i odsyłaj do `docs/architecture/` oraz ADR. Przy zmianie architektury aktualizuj dokument w tym samym PR i wskaż testy kontraktów. Nie twórz warstw bez potrzeby. Limit: 12 000 znaków Unicode.
+[Komponenty](docs/architecture/components.md), [przepływy](docs/architecture/data-flow.md), [wdrożenie](docs/architecture/deployment.md), [kontrakty](docs/contracts.md), [MR01](docs/mental-rotation.md), [zagrożenia](docs/security/threat-model.md), [runbook](docs/runbook.md). Testy nowego HEAD oczekują na wynik; publikacja i ustawienia GitHub wymagają odrębnej autoryzacji.

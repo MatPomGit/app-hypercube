@@ -1,17 +1,17 @@
 # Komponenty i interfejsy
 
-**Status: NOT_DEFINED.** Szablon nie deklaruje produkcyjnej architektury aplikacji. Referencyjne `src/desktop/example_cli.py` jest przykładem syntetycznym.
+Status: IMPLEMENTED / NOT_VERIFIED na etapie E4.0.
 
-## Gdy pojawi się pierwszy moduł
+| Ścieżka w src/web/ | Odpowiedzialność |
+| --- | --- |
+| geometry/hypercube.mjs | Topologia i współrzędne Float64 |
+| geometry/rotation.mjs | Rotacje Givensa, składanie w kolejności tablicy |
+| geometry/projection.mjs | Redukcja nD -> 3D, jawny RangeError |
+| rendering/wireframe.mjs | Kamera 3D, Canvas 2D, ścieżki krawędzi |
+| index.html, main.mjs, style.css | Stan Explorer, kontrolki i animacja |
 
-Dla każdego **istniejącego** modułu zapisz nazwę i ścieżkę źródeł, odpowiedzialność, publiczne API/CLI/zdarzenia, zależności oraz wywołujące go komponenty. Nie wpisuj hipotetycznych modułów jako zaimplementowanych.
+Wierzchołki według indeksu bitowego; krawędzie generowane tylko dla bitu zerowego. 10D: 1024 wierzchołki i 5120 krawędzi. Geometria źródłowa niezmienna podczas transformacji. Rotacja i,j: xi'=cos(a)xi−sin(a)xj; xj'=sin(a)xi+cos(a)xj. Każda klatka liczona od wierzchołków bazowych i bieżącego kąta. Zmiana wymiaru resetuje płaszczyzny, kąt i pauzuje animację. Reset przywraca 4D i domyślne kontrolki.
 
-| Moduł | Źródło | Odpowiedzialność | Publiczny kontrakt | Test |
-| --- | --- | --- | --- | --- |
-| Brak modułów produkcyjnych | NOT_APPLICABLE | Scaffold | [Kontrakty](../contracts.md) | NOT_RUN |
+Projekcja ortogonalna odrzuca osie >3, dla 2D z=0. Perspektywiczna redukuje ostatnią oś k przez d/(d−x_k), z kontrolą dziedziny i skończoności; d=sqrt(n·max(1,n−2))+1 dla jednostkowego hipersześcianu. Kamera ekranowa ortogonalna z yaw/pitch/zoom, niezależna od nD. Skala oparta na górnym ograniczeniu promienia zamiast automatycznej zmiany przy każdym obrocie. Bufor Canvas ograniczony do 4096 px na oś, DPR <=2. Krawędzie grupowane według osi, punkty opcjonalne. Wymiary wysokie mogą być gęste wizualnie. Ukrycie karty zatrzymuje animację; brak zegara eksperymentalnego.
 
-## Zasady granic
-
-Oddziel logikę aplikacji od transportu, zapisu, interfejsu i adapterów urządzeń, **jeżeli te części istnieją**. Dla współdzielonej logiki używaj wersjonowanej biblioteki zamiast kopiowania implementacji. Wszelkie zmiany API odnotuj w [kompatybilności](../compatibility.md) i, gdy są decyzją architektoniczną, w [ADR](../adr/README.md).
-
-Przy rozwoju projektu aktualizuj tabelę po włączeniu lub usunięciu modułu. Link do kodu i rzeczywisty test są bardziej użyteczne niż schemat przyszłych klas.
+Testy: tests/web/geometry.test.mjs, rendering.test.mjs oraz smoke_browser.py. Oczekują na exact HEAD. Firefox i fizyczna chronometria pozostają do weryfikacji. Przyszłe moduły Lab w [specyfikacji](../mental-rotation.md); brak sprzętu, VR i analityki w MVP.

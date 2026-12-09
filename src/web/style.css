@@ -1,0 +1,19 @@
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10151d;color:#e5eaf0}
+*{box-sizing:border-box}body{margin:0 auto;padding:1rem;max-width:1600px}
+header{margin-bottom:1rem}h1{font-size:1.55rem;margin:0}header p{margin:.25rem 0;color:#aab8c7}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:1rem;align-items:start}
+.view,aside{background:#1b2430;border:1px solid #3b4656;border-radius:8px;padding:1rem;min-width:0}
+canvas{display:block;width:100%;height:clamp(280px,65vh,720px);background:#10151d;border:1px solid #3b4656;border-radius:4px;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}canvas:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9edbff;outline-offset:3px}
+.counts{font-variant-numeric:tabular-nums;font-weight:600;margin:.8rem 0 .3rem}
+#hint,.note{font-size:.85rem;color:#b1bfce;line-height:1.45}#status{min-height:1.4em;font-size:.9rem;margin:.5rem 0 0}
+#status[data-error="true"]{color:#ffb4a9}
+.field{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.85rem}label,legend{font-size:.9rem}
+select,button{font:inherit;background:#263444;color:#e5eaf0;border:1px solid #65758a;border-radius:4px;padding:.5rem}
+button{cursor:pointer;min-height:40px}button:hover{background:#374b60}input[type=range]{width:100%;margin:0;accent-color:#7dd3fc}
+fieldset{border:1px solid #536173;border-radius:4px;margin:0 0 .9rem;padding:.65rem;min-width:0}
+fieldset .field:last-child{margin-bottom:0}.planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;max-height:180px;overflow:auto}
+.planes label,.toggle{display:flex;align-items:center;gap:.35rem;min-height:28px}.toggle{margin:.4rem 0}
+input[type=checkbox]{accent-color:#7dd3fc;margin:0}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
+output{float:right;color:#9edbff;font-variant-numeric:tabular-nums}.note{margin-bottom:0}
+@media(max-width:760px){body{padding:.65rem}main{grid-template-columns:1fr}canvas{height:48vh;min-height:260px}}
