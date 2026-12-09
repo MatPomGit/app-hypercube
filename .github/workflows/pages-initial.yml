@@ -1,0 +1,104 @@
+name: Explorer initial Pages publication
+on:
+  workflow_run:
+    workflows: ["Template quality"]
+    types: [completed]
+    branches: [main]
+permissions: {}
+concurrency:
+  group: explorer-pages
+  cancel-in-progress: false
+env:
+  APPROVED_DIGEST: 68dd7ac08fc1c0ad4078c0df0c5c0b77ce98a4912c8ccd2642948ae669705dec
+jobs:
+  prepare:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publish: ${{ steps.verify.outputs.publish }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the explicitly approved package
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ github.event.workflow_run.head_sha }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+          test "$SOURCE" = "$(git rev-parse HEAD)"
+          test "$SOURCE" = "$GITHUB_SHA"
+          test "$SOURCE" = "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > "$RUNNER_TEMP/quality.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name explorer-pages-candidate --dir "$RUNNER_TEMP/candidate"
+          if [[ "$(sha256sum "$RUNNER_TEMP/candidate/pages.tar" | cut -d' ' -f1)" != "$APPROVED_DIGEST" ]]; then
+            echo "Package changed; separate approval required."
+            exit 0
+          fi
+          python -m venv "$RUNNER_TEMP/explorer-ci"
+          source "$RUNNER_TEMP/explorer-ci/bin/activate"
+          python -m pip install --disable-pip-version-check -r requirements-ci.txt
+          python scripts/build_pages.py --sha "$SOURCE"
+          python scripts/build_pages.py --check --sha "$SOURCE"
+          python scripts/pages_preflight.py candidate --sha "$SOURCE" --repo "$GITHUB_REPOSITORY" --run-id "$RUN" --digest "$APPROVED_DIGEST" --evidence-dir "$RUNNER_TEMP" --candidate "$RUNNER_TEMP/candidate"
+          cp build/pages.tar "$RUNNER_TEMP/artifact.tar"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Upload approved Pages archive
+        if: steps.verify.outputs.publish == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Recheck current main and approved tar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE" = "$GITHUB_SHA"
+          test "$SOURCE" = "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$RUNNER_TEMP/verified"
+          test "$(sha256sum "$RUNNER_TEMP/verified/artifact.tar" | cut -d' ' -f1)" = "$APPROVED_DIGEST"
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: ${{ runner.temp }}/verified/artifact.tar
+      - name: Verify attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "$RUNNER_TEMP/verified/artifact.tar" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/pages-initial.yml" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+      - name: Deploy exact approved Pages archive
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

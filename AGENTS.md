@@ -63,7 +63,7 @@ Po scaleniu sprawdź aktualny `main`, zachowaj raport w Issue/PR oraz zwolnij ty
 
 **Nigdy nie publikuj `docs/` ani instrukcji agentowych jako strony.** Materiały redakcyjne dla odwiedzających umieszczaj w `site/`; jawny profil `explorer_profile` w `config/pages-policy.json` dopuszcza wskazany kod `src/web/` i licencje. Każdy publiczny plik wymaga allowlisty. Przed zmianą sprawdź [politykę Pages](docs/pages.md) i uruchom `python scripts/validate_pages.py`.
 
-Na stronie nie wolno umieszczać poleceń dla agentów, promptów, uwag redakcyjnych, instrukcji dla autora ani wskazówek uczestnictwa w rozwoju repozytorium. **Prywatne repozytorium nie gwarantuje prywatności GitHub Pages.** Publikacja wymaga osobnego przeglądu treści i plików wyjściowych oraz potwierdzonej zgody. Nie ustawiaj automatycznej publikacji po merge.
+Na stronie nie wolno umieszczać poleceń dla agentów, promptów, uwag redakcyjnych, instrukcji dla autora ani wskazówek uczestnictwa w rozwoju repozytorium. **Prywatne repozytorium nie gwarantuje prywatności GitHub Pages.** Publikacja wymaga osobnego przeglądu treści i plików wyjściowych oraz potwierdzonej zgody. Nie ustawiaj ogólnej automatycznej publikacji po merge. Wyjątek R3 z 2026-12-09 obejmuje wyłącznie digest pierwszego pakietu Explorer 0.1.0 wskazany w pages-initial.yml, po PASS obu kontroli main; zmieniony digest wymaga odrębnej autoryzacji.
 
 ## 8. Profile platformowe
 
