@@ -41,7 +41,7 @@ def test_mobile(browser, kind, url):
         for dx in (20, 40, 60):
             cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x+dx,'y':y}]})
         cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
-        check(page.locator('#yaw').input_value() != yaw, 'touch drag orbit')
+        page.wait_for_function("old => document.querySelector('#yaw').value !== old", arg=yaw, timeout=3000)
         cdp.detach()
     page.locator("#dimension").select_option("10")
     check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")

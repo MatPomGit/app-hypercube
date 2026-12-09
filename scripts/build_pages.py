@@ -56,7 +56,7 @@ def public_bytes(root: Path) -> dict[str, bytes]:
             raise ValueError(f"Forbidden public content: {name}")
         if re.search(r"(?i)file://|https?://|/\.github/|\.\./docs/", value):
             raise ValueError(f"Unapproved reference: {name}")
-        if name.endswith('.css') and re.search(r'(?i)@import|url\\s*\\(', value):
+        if name.endswith('.css') and re.search(r'(?i)@import|url\s*\(', value):
             raise ValueError('Unapproved CSS resource')
         if name.endswith(".mjs"):
             if NETWORK.search(value) or re.search(r'''\bimport\s*\(\s*[^'"\s]''', value):
