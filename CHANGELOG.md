@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: rozdzielono domyślną ścieżkę preview MkDocs od produkcji, wydzielono testowalny preflight publikacji i rozszerzono pomiar animacji 10D o próbki kąta/obrazu oraz porównywalny stan sterty. Uzupełniono testy scroll, tabulacji i licencji; publikacja odrębna.
+
 - 2026-12-09: produkcyjny kandydat Pages z kontrolą modułów, licencją, manifestem i deterministycznym archiwum; niezależny preview MkDocs. Dodano obsługę błędu startu, przewijanie dotykowe i testy granicy pakietu. Publikacja pozostaje odrębna.
 
 - 2026-12-09: potwierdzono smoke Chrome i Firefox na HEAD d9c6b23; dodano deterministyczną budowę i weryfikację statycznego pakietu Explorer, testy negatywne i smoke z tego samego pakietu. Bez zmian polityki Pages i bez publikacji.
