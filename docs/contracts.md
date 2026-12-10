@@ -17,3 +17,6 @@ Nie zapisywać nazwisk ani adresów. Dane badawcze poza repozytorium. Zbieranie 
 
 ## Rozszerzenie 0.2.0 (kandydat)
 `rotatePoints(points, rotations, dimension)` zachowuje kolejność i wynik `rotate`, kompilując współczynniki na klatkę. `squareFaces(n)` zwraca parę osi i cztery indeksy w cyklu bitowym; `tesseractCells()` zwraca osiem komórek z osią, znakiem i indeksami. Cieniowanie ograniczone do 5D. Przekroje i multi-view pozostają planowane.
+
+## Webcam gaze demonstrator (candidate, experimental)
+Local fixed-head single-eye ROI and dark-component centroid; affine mapping from nine targets, four disjoint validation targets, rejection at normalized RMSE >0.18 (provisional engineering threshold). Gaze is relative to scene canvas, not screen; values are not visual degrees. Export schema v1 is a separate demonstration format, not lib-eye v1/v2. Missing samples have null xy; monotonic performance.now() milliseconds; no inferred fixations or saccades. No participant measurement authorization. Hardware accuracy NOT_RUN.

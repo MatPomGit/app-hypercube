@@ -41,3 +41,6 @@ Warunki wydania Explorer 0.1.0: [HC-01–HC-06](https://github.com/MatPomGit/app
 
 ## Rozszerzenie Explorer 0.2.0
 V01/V02/V05: siatka, legenda, cieniowane ściany i komórki; pierwsza iteracja, CI oczekuje. V03/V04: przekroje i multi-view do wykonania. V06/V07: regresja i kwalifikacja po pełnej implementacji. Szczegóły: [E3](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7568719817).
+
+## Gaze demonstrator (candidate)
+G01 local opt-in camera/ROI, G02 calibration and held-out validation, G03 point/density/trajectory and bounded JSON export: initial implementation, CI pending. G04 automatic landmark-based gaze, G05 hardware/Tobii and lib-eye mapping, G06 research validation and MR01 AOI: planned. No participant collection.

@@ -8,3 +8,5 @@ Dla adapterów zachowaj `equipment_id`, typ/wersję SDK, jednostki, współrzęd
 Numer seryjny jest właściwością kanonicznego, kontrolowanego rejestru; nie publikuj go w publicznej dokumentacji bez decyzji właściciela.
 
 Explorer 0.1.0: stan wizualizacji jest ulotny, bez kont, telemetrii, danych uczestników, zapisu lokalnego i zewnętrznych połączeń aplikacji. CSP ogranicza zasoby do same-origin i blokuje connect-src. Hosting GitHub może przetwarzać standardowe dane żądań HTTP niezależnie od aplikacji. Audyt finalnego pakietu wymaga exact SHA.
+
+Explorer webcam demonstration (candidate): camera starts only after explicit user action; image remains in volatile video/canvas buffers, no network transmission or frame export. Manual local JSON export contains derived estimates and calibration features, with no identity fields. Up to 9000 sample slots in memory; clear/stop/hide discards data. No participant studies. Physical-device validation and retention protocol NOT_RUN.

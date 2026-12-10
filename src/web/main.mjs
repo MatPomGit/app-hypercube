@@ -1,3 +1,4 @@
+import { initGaze } from "./gaze.mjs";
 import { generateHypercube } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
 import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
@@ -126,6 +127,7 @@ try {
   renderer=createRenderer(ui.scene);
   reset();
   document.querySelector("aside").inert=false;
+  initGaze();
   if(typeof ResizeObserver==="function")new ResizeObserver(render).observe(ui.scene);
   else window.addEventListener("resize",render);
 } catch(error) {

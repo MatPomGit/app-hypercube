@@ -39,6 +39,7 @@
     "source_dir": "src/web",
     "files": [
       "bootstrap.mjs",
+      "gaze.mjs",
       "geometry/hypercube.mjs",
       "geometry/projection.mjs",
       "geometry/rotation.mjs",

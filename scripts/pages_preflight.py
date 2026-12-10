@@ -17,6 +17,21 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def select_run(runs, repo, sha):
+    """Select the newest exact-main push run, never fall back to an older green run."""
+    require(bool(re.fullmatch(r"[a-f0-9]{40}", sha)), "Invalid source SHA")
+    matching = [r for r in runs if r.get("head_sha") == sha
+                and r.get("head_branch") == "main" and r.get("event") == "push"
+                and r.get("path") == WORKFLOW
+                and r.get("head_repository", {}).get("full_name") == repo]
+    require(bool(matching), "No quality run for current main; wait for its CI")
+    run = max(matching, key=lambda r: (r.get("created_at", ""), r["id"]))
+    require(run.get("status") == "completed" and run.get("conclusion") == "success",
+            "Newest quality run for current main is not successful")
+    require(type(run["id"]) is int and run["id"] > 0, "Invalid quality run ID")
+    return str(run["id"])
+
+
 def verify_run(run, jobs, repo, sha, run_id):
     require(bool(re.fullmatch(r"[a-f0-9]{40}", sha)), "Invalid source SHA")
     require(bool(re.fullmatch(r"[0-9]+", run_id)), "Invalid quality run ID")
@@ -79,7 +94,7 @@ def read(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("candidate", "gates"))
+    parser.add_argument("mode", choices=("select-run", "candidate", "gates"))
     parser.add_argument("--sha", required=True)
     parser.add_argument("--repo", required=True)
     parser.add_argument("--run-id")
@@ -90,6 +105,9 @@ def main():
     args = parser.parse_args()
     d = args.evidence_dir
     try:
+        if args.mode == "select-run":
+            print(select_run(read(d / "runs.json")["workflow_runs"], args.repo, args.sha))
+            return
         if args.mode == "candidate":
             require(subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == args.sha,
                     "Checkout SHA differs")

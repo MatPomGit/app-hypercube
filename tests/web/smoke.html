@@ -20,6 +20,7 @@ frame.addEventListener("load",async()=>{
     const set=(id,value,event="input")=>{el(id).value=value;el(id).dispatchEvent(new w.Event(event,{bubbles:true}))};
     await until(()=>el("status")?.textContent==="Ready","initial rendering: "+el("status")?.textContent);
     check(el("dimension").value==="4" && el("counts").textContent.includes("16 vertices") && el("counts").textContent.includes("32 edges"),"initial dimension");
+    check(el("gaze-status").textContent==="Camera off" && el("gaze-panel").hidden && el("gaze-stop").disabled && el("gaze-export").disabled,"camera opt-in");
     const canvas=el("scene"),capture=()=>canvas.toDataURL();
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
     check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
@@ -63,7 +64,7 @@ frame.addEventListener("load",async()=>{
     await until(()=>canvas.width!==originalWidth,"canvas resize");
     check(d.documentElement.scrollWidth<=w.innerWidth+1,"narrow layout overflow");
     check(el("status").textContent==="Ready","final render");
-    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
+    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","gaze.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
     const resources=w.performance.getEntriesByType("resource");
     const loaded=new Set();
     for(const entry of resources){
