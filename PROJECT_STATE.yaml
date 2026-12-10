@@ -10,10 +10,12 @@ evidence_status: not_run
 device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
-source_version: 0.1.0
-next_action: publish_owner_authorized_initial_pages_digest_and_verify_runtime
+source_version: 0.2.0
+next_action: qualify_gaze_demonstrator_and_finish_visualization
 blockers:
-  - qualification_ci_pending
+  - gaze_candidate_ci_pending
+  - gaze_physical_validation_not_run
+  - visualization_sections_and_multiview_pending
   - main_post_merge_ci_and_manual_dry_run_pending
   - independent_review_pending
   - pages_deployment_and_runtime_pending

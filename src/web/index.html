@@ -12,7 +12,7 @@
   <header><h1>Hypercube Explorer</h1><p>Explore geometry in 2–10 dimensions</p></header>
   <main>
     <section class="view" aria-label="Geometry visualization">
-      <canvas id="scene" tabindex="0" aria-label="Geometry projection. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas>
+      <div class="scene-shell"><canvas id="scene" tabindex="0" aria-label="Geometry projection. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas><canvas id="gaze-overlay" hidden aria-hidden="true"></canvas></div>
       <p id="counts" class="counts" aria-live="polite"></p>
       <p id="view-description" class="note"></p>
       <div id="legend" aria-label="Edge axis colors" class="axis-legend"></div>
@@ -37,10 +37,22 @@
       </fieldset>
       <label class="toggle"><input id="colors" type="checkbox" checked> Color edges by axis</label>
       <label class="toggle"><input id="points" type="checkbox" checked> Show vertices</label>
-      <p class="note">Explorer is educational software. Experimental tasks and participant data collection are outside this version.</p>
+      <fieldset><legend>Experimental webcam gaze</legend>
+        <p class="note">Optional local camera processing. Fixed head and manually selected eye required. No video saved or transmitted. Not a validated eye tracker.</p>
+        <div class="buttons"><button id="gaze-start" type="button">Start camera</button><button id="gaze-stop" type="button" disabled>Stop camera</button></div>
+        <div id="gaze-panel" hidden>
+          <video id="gaze-video" muted playsinline hidden></video>
+          <canvas id="gaze-preview" aria-label="Camera preview; drag around one eye"></canvas>
+          <button id="gaze-calibrate" type="button" disabled>Calibrate 9 points</button>
+          <div class="field"><label for="gaze-view">Gaze overlay</label><select id="gaze-view"><option value="point">Gaze point</option><option value="heatmap">Sample density</option><option value="trail">Recent trajectory</option></select></div>
+          <div class="buttons"><button id="gaze-clear" type="button" disabled>Clear</button><button id="gaze-export" type="button" disabled>Export JSON</button></div>
+        </div>
+        <p id="gaze-status" role="status">Camera off</p>
+      </fieldset>
+      <p class="note">Explorer is educational software. Participant studies and validated measurements are outside this version.</p>
     </aside>
   </main>
-  <footer><p>Version 0.1.0 · <a href="./LICENSE.txt">Apache-2.0</a> · <a href="./NOTICE.txt">Attribution</a></p></footer>
+  <footer><p>Version 0.2.0 · <a href="./LICENSE.txt">Apache-2.0</a> · <a href="./NOTICE.txt">Attribution</a></p></footer>
   <noscript>Enable JavaScript to run the explorer.</noscript>
 </body>
 </html>

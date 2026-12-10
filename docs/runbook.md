@@ -44,3 +44,6 @@ Właściciel 2026-12-09 polecił natychmiastową publikację. CI main 4842136791
 
 ## Kandydat 0.2.0 (pierwsza iteracja)
 Sprawdzić domyślny shaded 4D, przełączenie wireframe, osiem komórek, siatkę i legendę; 6D–10D tylko wireframe. Przekroje i widoki równoległe oczekują implementacji. Produkcja 0.1.0 wdrożona w run 48423991484; niezależny publiczny runtime niepotwierdzony. Nowy digest wymaga oddzielnej zgody.
+
+## Experimental gaze
+Start camera explicitly, select tight visible eye region by dragging, hold head fixed, follow nine calibration and four validation targets. Stop/hidden tab clears samples and stops tracks; export before stopping. Camera permission/lighting/ROI and resize may invalidate calibration; try again. Sample density and trajectory are not validated fixation/saccade metrics. Camera hardware and accuracy NOT_RUN. No automatic activation.
