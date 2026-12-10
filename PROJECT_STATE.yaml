@@ -4,19 +4,19 @@ repository_type: app
 component_id: app-hypercube
 programme: null
 owner: Mateusz Pomianek
-updated: '2026-12-09'
+updated: '2026-12-10'
 lifecycle: scaffold
 evidence_status: not_run
 device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
 source_version: 0.2.0
-next_action: qualify_gaze_demonstrator_and_finish_visualization
+next_action: verify_combined_candidate_and_configure_pages_gates
 blockers:
-  - gaze_candidate_ci_pending
+  - combined_candidate_ci_pending
   - gaze_physical_validation_not_run
   - visualization_sections_and_multiview_pending
-  - main_post_merge_ci_and_manual_dry_run_pending
+  - main_post_merge_ci_and_manual_dispatch_pending
   - independent_review_pending
   - pages_deployment_and_runtime_pending
   - gate_unenforced_main

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pages_preflight import CHECKS, WORKFLOW, verify_archive, verify_gates, verify_run
+from pages_preflight import CHECKS, WORKFLOW, select_run, verify_archive, verify_gates, verify_run
 
 SHA = "a" * 40
 REPO = "MatPomGit/app-hypercube"
@@ -35,6 +35,19 @@ class PreflightTests(unittest.TestCase):
         self.env = {"can_admins_bypass": False, "protection_rules": [
             {"type": "required_reviewers", "reviewers": [
                 {"type": "User", "reviewer": {"login": "MatPomGit"}}]}]}
+
+    def test_select_latest_exact_main(self):
+        older = dict(self.run, id=41, created_at="2026-12-09T10:00:00Z")
+        latest = dict(self.run, id=42, created_at="2026-12-09T11:00:00Z")
+        unrelated = [dict(latest, id=99, head_sha="b"*40),
+                     dict(latest, id=100, event="pull_request"),
+                     dict(latest, id=101, head_repository={"full_name": "other/repo"})]
+        self.assertEqual(select_run([older, latest, *unrelated], REPO, SHA), "42")
+        for status, conclusion in [("in_progress", None), ("completed", "failure")]:
+            with self.assertRaisesRegex(ValueError, "Newest quality run"):
+                select_run([older, dict(latest, status=status, conclusion=conclusion)], REPO, SHA)
+        with self.assertRaisesRegex(ValueError, "No quality run"):
+            select_run(unrelated, REPO, SHA)
 
     def test_run_identity_and_checks(self):
         verify_run(self.run, self.jobs, REPO, SHA, "42")
@@ -73,6 +86,7 @@ class PreflightTests(unittest.TestCase):
         verify()
         for kwargs in [
             {"branch": dict(self.branch, protected=False)},
+            {"rules": []},
             {"rules": self.rules[:-1]},
             {"rules": self.rules[:2]+self.rules[3:]},
             {"sets": []},

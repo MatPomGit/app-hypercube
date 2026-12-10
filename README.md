@@ -1,8 +1,8 @@
 # Hypercube Explorer
 
-**Wersja docelowa MVP: 0.1.0 | Stan: Explorer MVP na main, kandydat publikacyjny po PR #3, kwalifikacja E4/E7 | Autor: Mateusz Pomianek.**
+**Kandydat 0.2.0 | Wspólna kwalifikacja wizualizacji, prototypu wzroku i publikacji | Autor: Mateusz Pomianek.**
 
-Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Wireframe Canvas 2D z matematyczną kamerą; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
+Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, komórki 4D oraz opcjonalny eksperymentalny prototyp wzroku z ręcznym ROI; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
 ## Uruchomienie lokalne
 Przygotowanie pakietu wymaga Python 3.12 i PyYAML (w izolowanym venv; wersja w requirements-ci.txt). Przy kolejnym buildzie użyj czystego katalogu wyjściowego. Dla testów zainstaluj requirements-ci.txt w venv; do hostowanego Explorera wystarcza przeglądarka.
@@ -11,6 +11,9 @@ python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
 python -m http.server 8000 --bind 127.0.0.1 --directory build/site
 ```
 Otwórz http://127.0.0.1:8000/ w przeglądarce. Nie wymaga instalacji aplikacji. Moduły potrzebują HTTP(S), nie file://. Zatrzymanie: Ctrl+C. Pakiet produkcyjny Pages powstaje w build/site; preview dokumentacji pozostaje osobne. Zgoda na publikację jest odrębna.
+
+## Publikacja
+Po scaleniu i PASS CI na main właściciel wybiera Actions → Explorer Pages → Run workflow (main), bez parametrów. Wymagane jednorazowe ustawienia i zatwierdzenie środowiska: [runbook](docs/runbook.md). Produkcja 0.1.0 do czasu udanego deploy.
 
 ## Testy
 ```sh

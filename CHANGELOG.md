@@ -4,6 +4,10 @@
 
 - 2026-12-10: candidate 0.2.0 adds optional local fixed-head webcam gaze demonstrator, nine-point calibration, four held-out targets, density/trajectory overlay and local JSON export. Synthetic tests added; physical accuracy and CI pending. No third-party model or participant measurement.
 
+- 2026-12-10: połączono zakresy PR #7 i #8; wycofano historyczny workflow pierwszej publikacji. Jeden ręczny workflow Explorer Pages, bez parametrów, z zachowaniem bramek. Wspólne CI i recenzja oczekują.
+
+- 2026-12-10: Explorer Pages, ręczna publikacja przez właściciela bez pól SHA/CI/digest; automatyczny wybór najnowszego CI exact main, raport kandydata i jawny błąd GATE_UNENFORCED zamiast kodu jq 4. Zachowano kontrole i atestację. CI/review oczekują.
+
 - 2026-12-09: rozdzielono domyślną ścieżkę preview MkDocs od produkcji, wydzielono testowalny preflight publikacji i rozszerzono pomiar animacji 10D o próbki kąta/obrazu oraz porównywalny stan sterty. Uzupełniono testy scroll, tabulacji i licencji; publikacja odrębna.
 
 - 2026-12-09: produkcyjny kandydat Pages z kontrolą modułów, licencją, manifestem i deterministycznym archiwum; niezależny preview MkDocs. Dodano obsługę błędu startu, przewijanie dotykowe i testy granicy pakietu. Publikacja pozostaje odrębna.
