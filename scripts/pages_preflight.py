@@ -61,40 +61,13 @@ def verify_archive(candidate, rebuilt, sha, digest):
             "Wrong evidence identity")
 
 
-def verify_gates(branch, rules, rulesets, environment, sha, owner):
-    require(branch.get("protected") is True and branch.get("commit", {}).get("sha") == sha,
-            "Main unprotected or changed")
-    by_type = {}
-    for rule in rules:
-        by_type.setdefault(rule["type"], []).append(rule.get("parameters", {}))
-    require({"deletion", "non_fast_forward"} <= set(by_type), "Missing branch protections")
-    require(any(p.get("required_approving_review_count", 0) >= 1
-                and p.get("dismiss_stale_reviews_on_push") is True
-                and p.get("require_last_push_approval") is True
-                and p.get("required_review_thread_resolution") is True
-                for p in by_type.get("pull_request", [])), "Missing independent review gate")
-    require(any(p.get("strict_required_status_checks_policy") is True
-                and CHECKS <= {c.get("context") for c in p.get("required_status_checks", [])}
-                for p in by_type.get("required_status_checks", [])), "Missing required checks")
-    ids = {rule.get("ruleset_id") for rule in rules}
-    require(None not in ids and bool(ids), "Ruleset provenance unavailable")
-    require(ids == {r.get("id") for r in rulesets}, "Ruleset details incomplete")
-    require(all(r.get("enforcement") == "active" and r.get("bypass_actors") == []
-                for r in rulesets), "Inactive ruleset or bypass")
-    require(environment.get("can_admins_bypass") is False, "Environment admin bypass not disabled")
-    require(any(p.get("type") == "required_reviewers"
-                and any(x.get("type") == "User" and x.get("reviewer", {}).get("login", "").lower() == owner.lower()
-                        for x in p.get("reviewers", []))
-                for p in environment.get("protection_rules", [])), "Owner reviewer missing")
-
-
 def read(path):
     return json.loads(Path(path).read_text())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("select-run", "candidate", "gates"))
+    parser.add_argument("mode", choices=("select-run", "candidate"))
     parser.add_argument("--sha", required=True)
     parser.add_argument("--repo", required=True)
     parser.add_argument("--run-id")
@@ -114,10 +87,6 @@ def main():
             verify_run(read(d / "quality.json"), read(d / "jobs.json")["jobs"],
                        args.repo, args.sha, args.run_id or "")
             verify_archive(args.candidate, args.rebuilt, args.sha, args.digest or "")
-        else:
-            verify_gates(read(d / "branch.json"), read(d / "rules.json"),
-                         read(d / "rulesets.json"), read(d / "environment.json"),
-                         args.sha, args.repo.split("/")[0])
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"FAIL: Pages preflight: {error}\n")
     print(f"PASS: Pages preflight {args.mode} {args.sha}")

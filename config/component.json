@@ -4,7 +4,7 @@
   "type": "app",
   "component_id": "app-hypercube",
   "display_name": "Hypercube Explorer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "release_status": "scaffold",
   "owner": "Mateusz Pomianek",
   "license_spdx": "Apache-2.0",

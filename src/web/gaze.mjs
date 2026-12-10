@@ -58,6 +58,10 @@ export function validationSummary(pairs){
   const valid=errors.filter(x=>x!==null);
   return {count:errors.length,valid:valid.length,rmse:valid.length?Math.sqrt(valid.reduce((s,v)=>s+v*v,0)/valid.length):null};
 }
+export function calibrationCoverage(valid,total){
+  return Number.isInteger(valid)&&Number.isInteger(total)&&valid>=5&&total>=valid&&valid/total>=0.7;
+}
+const FRAME_TIMEOUT_MS=500, TARGET_SETTLE_MS=350, TARGET_MS=1250, MAX_ATTEMPTS=3, MAX_SAMPLES=9000;
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
@@ -67,10 +71,31 @@ export function initGaze(){
   const crop=document.createElement("canvas");crop.width=120;crop.height=60;
   const cx=crop.getContext("2d",{willReadFrequently:true});
   if(!ctx||!out||!cx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
-  let stream=null,request=0,timer=0,roi=null,drag=null,model=null,phase="idle",index=0,pointStart=0,observations=[],pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1;
+  let stream=null,request=0,timer=0,roi=null,drag=null,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
-  function resetCalibration(){model=null;phase="idle";index=0;observations=[];pairs=[];validation=[];samples=[];latest=null;calibration=null;save.disabled=true;}
+  function buttons(){
+    save.disabled=!calibration;clear.disabled=!stream&&!calibration;
+    calibrate.disabled=!stream||!roi||Boolean(calibration)||phase!=="idle";
+  }
+  function finish(reason){
+    if(calibration&&endReason===null)endReason=reason;
+    model=null;phase="idle";index=0;observations=[];slots=0;attempt=1;pairs=[];validation=[];latest=null;gap=false;buttons();paint();
+  }
+  function discard(){finish("cleared");samples=[];calibration=null;endReason=null;buttons();}
+  function record(now,xy,status,extra={}){
+    if(samples.length>=MAX_SAMPLES){finish("sample_limit");notify("Sample limit reached. Export or clear.");return false;}
+    samples.push({timestamp_ms:now,xy,status,dimension:Number(el("dimension").value),rotation_deg:Number(el("angle").value),view:el("view-mode").value,...extra});
+    return true;
+  }
+  function activeStatus(){return "Experimental gaze active; normalized validation RMSE "+calibration.quality.rmse.toFixed(3);}
+  function scheduleFrames(token){
+    if(typeof video.requestVideoFrameCallback!=="function")return;
+    frameCallback=video.requestVideoFrameCallback(()=>{
+      if(token!==request||!stream)return;
+      presented++;scheduleFrames(token);
+    });
+  }
   function paint(){
     const w=scene.width,h=scene.height;if(!w||!h)return;
     if(overlay.width!==w)overlay.width=w;if(overlay.height!==h)overlay.height=h;
@@ -91,48 +116,75 @@ export function initGaze(){
   }
   function stop(message="Camera stopped"){
     request++;clearInterval(timer);timer=0;
+    if(frameCallback!==null&&typeof video.cancelVideoFrameCallback==="function")video.cancelVideoFrameCallback(frameCallback);
+    frameCallback=null;
     if(stream)for(const track of stream.getTracks())track.stop();
-    stream=null;video.srcObject=null;lastVideoTime=-1;roi=null;drag=null;resetCalibration();ctx.clearRect(0,0,preview.width,preview.height);
-    start.disabled=false;stopButton.disabled=true;calibrate.disabled=true;clear.disabled=true;panel.hidden=true;overlay.hidden=true;paint();notify(message);
+    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";roi=null;drag=null;finish(message);
+    ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);
+    start.disabled=false;stopButton.disabled=true;panel.hidden=true;overlay.hidden=true;buttons();paint();notify(message+(calibration?". Derived samples retained until Clear or page close.":""));
+  }
+  function advanceTarget(now,feature){
+    const elapsed=now-pointStart;
+    if(elapsed>=TARGET_SETTLE_MS&&elapsed<TARGET_MS){slots++;if(feature)observations.push(feature);}
+    if(elapsed<TARGET_MS)return;
+    const valid=observations.length,total=slots;
+    if(!calibrationCoverage(valid,total)){
+      if(attempt>=MAX_ATTEMPTS){finish("calibration_timeout");notify("Calibration failed: insufficient fresh valid samples. Try again.");return;}
+      attempt++;observations=[];slots=0;pointStart=now;notify("Insufficient tracking coverage. Retry "+attempt+"/"+MAX_ATTEMPTS+" at the same target.");return;
+    }
+    const mean=[0,1].map(k=>observations.reduce((s,v)=>s+v[k],0)/valid);
+    const targets=phase==="calibration"?calibrationTargets:validationTargets;
+    const coverage={valid,total,attempt};
+    if(phase==="calibration")pairs.push({feature:mean,target:targets[index],coverage});
+    else validation.push({xy:estimateGaze(model,mean),target:targets[index],coverage});
+    index++;pointStart=now;observations=[];slots=0;attempt=1;
+    if(index===targets.length){
+      if(phase==="calibration"){
+        try{model=fitGaze(pairs);phase="validation";index=0;notify("Validation: look at each of four new targets.");}
+        catch{finish("rank_failure");notify("Calibration failed: insufficient pupil movement. Try again.");}
+      }else{
+        const quality=validationSummary(validation);
+        if(quality.valid!==4||quality.rmse>0.18){finish("validation_failure");notify("Validation failed. Reposition the eye and recalibrate.");}
+        else{calibration={pairs:[...pairs],validation:[...validation],quality,model};phase="tracking";endReason=null;buttons();notify(activeStatus());}
+      }
+    }else notify((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+targets.length);
   }
   function frame(){
-    if(!stream||video.readyState<2||!video.videoWidth||!video.videoHeight)return;
-    if(video.currentTime===lastVideoTime)return;lastVideoTime=video.currentTime;
-    const w=320,h=Math.max(1,Math.round(w*video.videoHeight/video.videoWidth));
-    if(preview.width!==w)preview.width=w;if(preview.height!==h){preview.height=h;roi=null;resetCalibration();calibrate.disabled=true;}
-    ctx.drawImage(video,0,0,w,h);
-    if(!roi){paint();return;}
-    const sx=video.videoWidth/w,sy=video.videoHeight/h;
-    cx.drawImage(video,roi.x*sx,roi.y*sy,roi.w*sx,roi.h*sy,0,0,crop.width,crop.height);
-    const feature=pupilFeature(cx.getImageData(0,0,crop.width,crop.height).data,crop.width,crop.height);
-    ctx.strokeStyle=feature?"#5eead4":"#fb7185";ctx.lineWidth=2;ctx.strokeRect(roi.x,roi.y,roi.w,roi.h);
-    if(feature){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(roi.x+feature[0]*roi.w,roi.y+feature[1]*roi.h,3,0,Math.PI*2);ctx.fill();}
+    if(!stream)return;
     const now=performance.now();
-    if(phase!=="idle"&&layout!==layoutKey()){resetCalibration();notify("Display moved or resized. Recalibrate.");paint();return;}
-    if(phase==="calibration"||phase==="validation"){
-      if(now-pointStart>=350&&feature)observations.push(feature);
-      if(now-pointStart>=1250){
-        if(observations.length<5){observations=[];pointStart=now;notify("Tracking lost. Hold your head still and look at the same target.");paint();return;}
-        const mean=[0,1].map(k=>observations.reduce((s,v)=>s+v[k],0)/observations.length);
-        const targets=phase==="calibration"?calibrationTargets:validationTargets;
-        if(phase==="calibration")pairs.push({feature:mean,target:targets[index]});
-        else validation.push({xy:estimateGaze(model,mean),target:targets[index]});
-        index++;pointStart=now;observations=[];
-        if(index===targets.length){
-          if(phase==="calibration"){
-            try{model=fitGaze(pairs);phase="validation";index=0;notify("Validation: look at each of four new targets.");}
-            catch{resetCalibration();notify("Calibration failed: insufficient pupil movement. Try again.");}
-          }else{
-            const quality=validationSummary(validation);
-            if(quality.valid!==4||quality.rmse>0.18){resetCalibration();notify("Validation failed. Reposition the eye and recalibrate.");}
-            else{calibration={pairs:[...pairs],validation:[...validation],quality,model};phase="tracking";save.disabled=false;notify("Experimental gaze active; normalized validation RMSE "+quality.rmse.toFixed(3));}
-          }
-        }else notify((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+targets.length);
+    if(phase!=="idle"&&layout!==layoutKey()){
+      finish("layout_changed");notify("Display moved or resized. Recalibrate after exporting and clearing retained samples.");return;
+    }
+    const ready=video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0;
+    const callbackMode=typeof video.requestVideoFrameCallback==="function";
+    const fresh=ready&&(callbackMode?presented!==lastPresented:video.currentTime!==lastVideoTime);
+    let feature=null;
+    if(fresh){
+      lastFresh=now;lastVideoTime=video.currentTime;lastPresented=presented;
+      const w=320,h=Math.max(1,Math.round(w*video.videoHeight/video.videoWidth));
+      const size=video.videoWidth+"x"+video.videoHeight;
+      if(frameSize&&frameSize!==size){roi=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Select the eye again.");}
+      frameSize=size;
+      if(preview.width!==w)preview.width=w;if(preview.height!==h)preview.height=h;
+      ctx.drawImage(video,0,0,w,h);
+      if(roi){
+        const sx=video.videoWidth/w,sy=video.videoHeight/h;
+        cx.drawImage(video,roi.x*sx,roi.y*sy,roi.w*sx,roi.h*sy,0,0,crop.width,crop.height);
+        feature=pupilFeature(cx.getImageData(0,0,crop.width,crop.height).data,crop.width,crop.height);
+        ctx.strokeStyle=feature?"#5eead4":"#fb7185";ctx.lineWidth=2;ctx.strokeRect(roi.x,roi.y,roi.w,roi.h);
+        if(feature){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(roi.x+feature[0]*roi.w,roi.y+feature[1]*roi.h,3,0,Math.PI*2);ctx.fill();}
       }
+    }
+    if(phase==="calibration"||phase==="validation"){
+      advanceTarget(now,feature);
     }else if(phase==="tracking"){
-      latest=feature?estimateGaze(model,feature):null;
-      if(samples.length>=9000){phase="idle";latest=null;notify("Sample limit reached. Export or recalibrate.");}
-      else samples.push({timestamp_ms:now,xy:latest,status:latest?"estimated":"tracking_lost",dimension:Number(el("dimension").value),rotation_deg:Number(el("angle").value),view:el("view-mode").value});
+      if(fresh){
+        latest=feature?estimateGaze(model,feature):null;gap=false;
+        if(record(now,latest,latest?"estimated":"tracking_lost"))notify(latest?activeStatus():"Tracking lost: eye feature unavailable.");
+      }else if(now-lastFresh>=FRAME_TIMEOUT_MS&&!gap){
+        latest=null;gap=true;
+        if(record(now,null,"frame_missing",{gap_start_ms:lastFresh}))notify("Tracking lost: no fresh camera frame.");
+      }
     }
     paint();
   }
@@ -144,36 +196,37 @@ export function initGaze(){
       if(token!==request){acquired.getTracks().forEach(t=>t.stop());return;}
       stream=acquired;video.srcObject=stream;await video.play();
       if(token!==request)return;
-      for(const t of stream.getTracks())t.addEventListener("ended",()=>stop("Camera disconnected"),{once:true});
-      panel.hidden=false;overlay.hidden=false;clear.disabled=false;
+      for(const t of stream.getTracks())t.addEventListener("ended",()=>{if(token===request)stop("Camera disconnected");},{once:true});
+      lastFresh=performance.now();scheduleFrames(token);
+      panel.hidden=false;overlay.hidden=false;buttons();
       timer=setInterval(()=>{try{frame();}catch{stop("Camera processing failed");}},67);
       notify("Drag a tight rectangle around one visible eye. Keep your head still.");
     }catch{if(token===request)stop("Camera unavailable or permission denied.");}
   });
   const point=event=>{const r=preview.getBoundingClientRect();return [Math.max(0,Math.min(preview.width,(event.clientX-r.left)*preview.width/r.width)),Math.max(0,Math.min(preview.height,(event.clientY-r.top)*preview.height/r.height))];};
-  preview.addEventListener("pointerdown",event=>{if(!stream||event.button!==0)return;drag=point(event);preview.setPointerCapture(event.pointerId);});
+  preview.addEventListener("pointerdown",event=>{if(!stream||!frameSize||event.button!==0)return;drag=point(event);preview.setPointerCapture(event.pointerId);});
   preview.addEventListener("pointercancel",()=>{drag=null;});
   preview.addEventListener("pointerup",event=>{
     if(!drag||!stream)return;
     const p=point(event),x=Math.floor(Math.min(p[0],drag[0])),y=Math.floor(Math.min(p[1],drag[1])),w=Math.floor(Math.abs(p[0]-drag[0])),h=Math.floor(Math.abs(p[1]-drag[1]));drag=null;
     if(w<20||h<12){notify("Select a larger eye region.");return;}
-    roi={x,y,w,h};resetCalibration();calibrate.disabled=false;notify("Eye region selected. Start calibration and follow the targets.");
+    roi={x,y,w,h};finish("roi_changed");buttons();notify(calibration?"Eye selected. Export or clear retained samples before recalibrating.":"Eye region selected. Start calibration and follow the targets.");
   });
   calibrate.addEventListener("click",()=>{
-    if(!stream||!roi)return;
-    resetCalibration();
+    if(!stream||!roi||calibration||phase!=="idle")return;
+    finish("new_calibration");
     if(el("play").getAttribute("aria-pressed")==="true")el("play").click();
     scene.scrollIntoView({block:"start",behavior:"auto"});
-    layout=layoutKey();phase="calibration";pointStart=performance.now();notify("Calibration 1/9: look at the dot.");paint();
+    layout=layoutKey();phase="calibration";pointStart=performance.now();buttons();notify("Calibration 1/9: look at the dot.");paint();
   });
-  clear.addEventListener("click",()=>{resetCalibration();paint();notify("Samples cleared. Recalibrate.");});
+  clear.addEventListener("click",()=>{discard();paint();notify(stream?"Samples cleared. Recalibrate.":"Samples cleared. Camera off.");});
   mode.addEventListener("change",paint);
   stopButton.addEventListener("click",()=>stop());
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&(stream||start.disabled))stop("Camera stopped when tab hidden");});
-  window.addEventListener("pagehide",()=>stop());
+  window.addEventListener("pagehide",()=>{stop();discard();});
   save.addEventListener("click",()=>{
     if(!calibration)return;
-    const data={schema_version:1,estimator:"fixed-roi-dark-component-affine-v1",coordinate_frame:"scene_canvas_normalized",timing_domain:"performance.now_ms",calibration,samples};
+    const data={schema_version:2,estimator:"fixed-roi-dark-component-affine-v1",coordinate_frame:"scene_canvas_normalized",timing_domain:"performance.now_ms",calibration,samples,end_reason:endReason};
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})),a=document.createElement("a");
     a.href=url;a.download="explorer-gaze-demo.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });

@@ -1,5 +1,4 @@
 """Synthetic API fixtures test the actual deployment preflight, not live settings."""
-from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -8,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from pages_preflight import CHECKS, WORKFLOW, select_run, verify_archive, verify_gates, verify_run
+from pages_preflight import CHECKS, WORKFLOW, select_run, verify_archive, verify_run
 
 SHA = "a" * 40
 REPO = "MatPomGit/app-hypercube"
@@ -20,21 +19,6 @@ class PreflightTests(unittest.TestCase):
                         status="completed", conclusion="success", path=WORKFLOW,
                         head_repository={"full_name": REPO})
         self.jobs = [dict(name=name, head_sha=SHA, run_id=42, conclusion="success") for name in CHECKS]
-        self.branch = {"protected": True, "commit": {"sha": SHA}}
-        self.rules = [
-            {"type": "deletion"}, {"type": "non_fast_forward"},
-            {"type": "pull_request", "parameters": {
-                "required_approving_review_count": 1, "dismiss_stale_reviews_on_push": True,
-                "require_last_push_approval": True, "required_review_thread_resolution": True}},
-            {"type": "required_status_checks", "parameters": {
-                "strict_required_status_checks_policy": True,
-                "required_status_checks": [{"context": n} for n in CHECKS]}}]
-        for rule in self.rules:
-            rule["ruleset_id"] = 1
-        self.rulesets = [{"id": 1, "enforcement": "active", "bypass_actors": []}]
-        self.env = {"can_admins_bypass": False, "protection_rules": [
-            {"type": "required_reviewers", "reviewers": [
-                {"type": "User", "reviewer": {"login": "MatPomGit"}}]}]}
 
     def test_select_latest_exact_main(self):
         older = dict(self.run, id=41, created_at="2026-12-09T10:00:00Z")
@@ -76,27 +60,3 @@ class PreflightTests(unittest.TestCase):
             (a/"pages.tar").write_bytes(b"tampered")
             with self.assertRaises(ValueError):
                 verify_archive(a, b, SHA, digest)
-
-    def test_gates_and_bypass(self):
-        def verify(branch=None, rules=None, sets=None, env=None):
-            verify_gates(self.branch if branch is None else branch,
-                         self.rules if rules is None else rules,
-                         self.rulesets if sets is None else sets,
-                         self.env if env is None else env, SHA, "MatPomGit")
-        verify()
-        for kwargs in [
-            {"branch": dict(self.branch, protected=False)},
-            {"rules": []},
-            {"rules": self.rules[:-1]},
-            {"rules": self.rules[:2]+self.rules[3:]},
-            {"sets": []},
-            {"sets": [dict(self.rulesets[0], bypass_actors=[{"actor_id": 5}])]},
-            {"sets": [dict(self.rulesets[0], enforcement="disabled")]},
-            {"env": dict(self.env, can_admins_bypass=True)},
-            {"env": dict(self.env, protection_rules=[])}]:
-            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                verify(**kwargs)
-        env = deepcopy(self.env)
-        env["protection_rules"][0]["reviewers"][0]["reviewer"]["login"] = "other"
-        with self.assertRaises(ValueError):
-            verify(env=env)

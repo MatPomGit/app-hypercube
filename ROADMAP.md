@@ -40,7 +40,10 @@
 Warunki wydania Explorer 0.1.0: [HC-01–HC-06](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7567230499). Stan dowodów w PR, bez oznaczania planu Lab jako wykonanego.
 
 ## Rozszerzenie Explorer 0.2.0
-V01/V02/V05: siatka, legenda, cieniowane ściany i komórki; pierwsza iteracja, CI oczekuje. V03/V04: przekroje i multi-view do wykonania. V06/V07: regresja i kwalifikacja po pełnej implementacji. Szczegóły: [E3](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7568719817).
+V01/V02/V05: siatka, legenda, cieniowane ściany i komórki; pierwsza iteracja, CI main 48550696488 PASS. V03/V04: przekroje i multi-view do wykonania. V06/V07: regresja i kwalifikacja po pełnej implementacji. Szczegóły: [E3](https://github.com/MatPomGit/app-hypercube/issues/1#issuecomment-7568719817).
 
 ## Gaze demonstrator (candidate)
 G01 local opt-in camera/ROI, G02 calibration and held-out validation, G03 point/density/trajectory and bounded JSON export: initial implementation, CI pending. G04 automatic landmark-based gaze, G05 hardware/Tobii and lib-eye mapping, G06 research validation and MR01 AOI: planned. No participant collection.
+
+## Stabilizacja 0.2.1 po E7
+HC-G01 zachowanie snapshotu po zmianie geometrii, HC-G02 watchdog braku klatek, HC-G03 pokrycie i limit kalibracji oraz regresja cyklu kamery: implementacja w jednym PR, exact HEAD CI oczekuje. HC-P01: właściciel 2026-12-10 wycofał dodatkowe wymagania administracyjne dla publikacji; implementacja uproszczenia oczekuje CI. Zachowano techniczny przegląd i dowód publikacji. [Audyt](https://github.com/MatPomGit/app-hypercube/pull/7#issuecomment-7586909647).

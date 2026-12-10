@@ -75,6 +75,76 @@ frame.addEventListener("load",async()=>{
       loaded.add(name);
     }
     check([...allowed].every(name=>loaded.has(name)),"missing static module resource");
+
+    // Camera lifecycle regression using actual browser DOM and synthetic eye frames.
+    const video=el("gaze-video"),preview=el("gaze-preview"),gs=el("gaze-status"),start=el("gaze-start"),stop=el("gaze-stop"),cal=el("gaze-calibrate"),save=el("gaze-export"),clear=el("gaze-clear");
+    const media=w.navigator.mediaDevices;
+    check(media,"loopback media API");
+    const own=(object,key,value)=>Object.defineProperty(object,key,{configurable:true,writable:true,value});
+    let clock=100,mediaTime=0,tick=null,feature=[0.5,0.5],currentStream=null,exportBlob=null;
+    const originalDraw=w.CanvasRenderingContext2D.prototype.drawImage;
+    own(w.performance,"now",()=>clock);
+    own(w,"setInterval",fn=>{tick=fn;return 99;});
+    own(w,"clearInterval",()=>{tick=null;});
+    Object.defineProperties(video,{srcObject:{configurable:true,get:()=>currentStream,set:v=>{currentStream=v;}},readyState:{configurable:true,get:()=>currentStream?2:0},videoWidth:{configurable:true,get:()=>640},videoHeight:{configurable:true,get:()=>480},currentTime:{configurable:true,get:()=>mediaTime}});
+    own(video,"play",()=>Promise.resolve());
+    own(video,"requestVideoFrameCallback",undefined);
+    own(w.CanvasRenderingContext2D.prototype,"drawImage",function(source,...args){
+      if(source!==video)return originalDraw.call(this,source,...args);
+      const {width,height}=this.canvas;
+      this.fillStyle="rgb(210,210,210)";this.fillRect(0,0,width,height);
+      if(feature&&this.canvas!==preview){this.fillStyle="rgb(20,20,20)";this.beginPath();this.arc(feature[0]*(width-1),feature[1]*(height-1),10.5,0,Math.PI*2);this.fill();}
+    });
+    const streamFixture=()=>{const track=new w.EventTarget();track.stopped=false;track.stop=()=>{track.stopped=true;};return {track,getTracks:()=>[track]};};
+    const flush=()=>delay(0);
+    own(media,"getUserMedia",()=>Promise.reject(Error("denied")));
+    start.click();await until(()=>gs.textContent.includes("permission denied"),"camera denial");
+    check(!start.disabled&&stop.disabled,"denial resets controls");
+    let resolveMedia;const late=streamFixture();
+    own(media,"getUserMedia",()=>new Promise(resolve=>{resolveMedia=resolve;}));
+    start.click();stop.click();resolveMedia(late);await flush();
+    check(late.track.stopped&&currentStream===null,"late camera acquisition released");
+    const device=streamFixture();own(media,"getUserMedia",()=>Promise.resolve(device));
+    start.click();await until(()=>tick!==null,"fake camera starts");
+    const step=(fresh=true,ms=100)=>{clock+=ms;if(fresh)mediaTime+=0.1;tick();};
+    step();
+    preview.setPointerCapture=()=>{};
+    const rect=preview.getBoundingClientRect();
+    for(const [type,fx,fy] of [["pointerdown",0.15,0.2],["pointerup",0.85,0.8]])preview.dispatchEvent(new w.PointerEvent(type,{pointerId:1,button:0,clientX:rect.left+fx*rect.width,clientY:rect.top+fy*rect.height}));
+    check(!cal.disabled,"eye ROI selected");
+    // All-missing windows must terminate after three attempts.
+    cal.click();feature=null;
+    for(let i=0;i<42;i++)step(false);
+    check(gs.textContent.includes("Calibration failed")&&!cal.disabled,"bounded calibration failure");
+    cal.click();
+    const targets=[...Array.from({length:9},(_,i)=>[0.15+0.35*(i%3),0.15+0.35*Math.floor(i/3)]),[0.325,0.325],[0.675,0.325],[0.675,0.675],[0.325,0.675]];
+    for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<13;i++)step();}
+    check(gs.textContent.includes("Experimental gaze active")&&!save.disabled,"nine-point and held-out validation");
+    feature=[0.5,0.5];step();const overlay=el("gaze-overlay");
+    const overlayContext=overlay.getContext("2d");
+    const hasCursor=()=>overlayContext.getImageData(0,0,overlay.width,overlay.height).data.some((v,i)=>i%4===3&&v>0);
+    check(hasCursor(),"gaze cursor rendered");
+    for(let i=0;i<7;i++)step(false);
+    check(gs.textContent.includes("no fresh camera frame")&&!hasCursor(),"stale frame clears cursor");
+    step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
+    feature=null;step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
+    // Scroll changes projection geometry, invalidates live calibration, but preserves export.
+    w.scrollBy(0,180);step();
+    check(gs.textContent.includes("Display moved")&&!save.disabled,"scroll retains samples");
+    const originalClick=w.HTMLAnchorElement.prototype.click;
+    own(w.URL,"createObjectURL",blob=>{exportBlob=blob;return "blob:test";});
+    own(w.URL,"revokeObjectURL",()=>{});
+    own(w.HTMLAnchorElement.prototype,"click",function(){});
+    save.click();const exported=JSON.parse(await exportBlob.text());
+    check(exported.schema_version===2&&exported.end_reason==="layout_changed"&&exported.samples.some(s=>s.status==="frame_missing"&&s.xy===null&&Number.isFinite(s.gap_start_ms))&&exported.samples.some(s=>s.status==="tracking_lost")&&exported.samples.some(s=>s.status==="estimated"),"export preserves valid, missing and lost samples");
+    check(exported.samples.filter(s=>s.status==="frame_missing").length===1&&exported.calibration.pairs.every(p=>p.coverage.valid/p.coverage.total>=0.7),"gap and coverage evidence");
+    // Hide stops the device, preserves only the derived snapshot, clear explicitly deletes it.
+    Object.defineProperty(d,"hidden",{configurable:true,value:true});
+    d.dispatchEvent(new w.Event("visibilitychange"));
+    check(device.track.stopped&&currentStream===null&&tick===null&&!save.disabled&&el("gaze-panel").hidden,"hidden tab stops camera");
+    clear.click();check(save.disabled,"clear discards export");
+    own(w.HTMLAnchorElement.prototype,"click",originalClick);
+
     await report("PASS");
   }catch(error){await report("FAIL: "+error.message)}
 },{once:true});

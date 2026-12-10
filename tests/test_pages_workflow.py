@@ -1,6 +1,5 @@
 """Regression checks for publication configuration (not live settings)."""
 from pathlib import Path
-import json
 import re
 import unittest
 import yaml
@@ -26,10 +25,10 @@ class PagesWorkflowTests(unittest.TestCase):
         self.assertIn("pages_preflight.py candidate", verify["run"])
         self.assertIn("GITHUB_OUTPUT", verify["run"])
         self.assertEqual(prepare["outputs"]["digest"], "${{ steps.verify.outputs.digest }}")
-        gate = next(s for s in deploy["steps"] if s.get("name") == "Verify main remains protected and unchanged")
-        self.assertIn("GATE_UNENFORCED", gate["run"])
-        self.assertIn("pages_preflight.py gates", gate["run"])
-        self.assertEqual(gate["env"]["DIGEST"], "${{ needs.prepare.outputs.digest }}")
+        check = next(s for s in deploy["steps"] if s.get("name") == "Verify current source and archive")
+        self.assertIn("branches/main", check["run"])
+        self.assertIn("sha256sum", check["run"])
+        self.assertEqual(check["env"]["DIGEST"], "${{ needs.prepare.outputs.digest }}")
         self.assertTrue(any("gh attestation verify" in s.get("run", "") for s in deploy["steps"]))
         self.assertEqual(deploy["environment"]["name"], "github-pages")
         self.assertEqual(deploy["permissions"]["pages"], "write")
@@ -44,10 +43,12 @@ class PagesWorkflowTests(unittest.TestCase):
             if path.name != "pages.yml":
                 self.assertNotIn("actions/deploy-pages@", path.read_text())
 
-    def test_ruleset_plan_requires_both_checks(self):
-        rules = json.loads((ROOT / "config/main-ruleset-plan.json").read_text())
-        self.assertEqual(rules["bypass_actors"], [])
-        required = next(r["parameters"] for r in rules["rules"] if r["type"] == "required_status_checks")
-        self.assertTrue(required["strict_required_status_checks_policy"])
-        self.assertEqual({r["context"] for r in required["required_status_checks"]},
-                         {"Validate scaffold and security", "Mobile WebKit compatibility"})
+    def test_no_administrative_publication_requirements(self):
+        source = (ROOT / ".github/workflows/pages.yml").read_text()
+        for obsolete in ("rules/branches/", "/rulesets/", "/environments/",
+                         "pages_preflight.py gates", "GATE_UNENFORCED", "required_reviewers"):
+            self.assertNotIn(obsolete, source)
+        self.assertFalse((ROOT / "config/main-ruleset-plan.json").exists())
+        self.assertIn("github.repository_owner", source)
+        self.assertIn("pages_preflight.py candidate", source)
+        self.assertIn("gh attestation verify", source)

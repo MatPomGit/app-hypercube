@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary } from "../../src/web/gaze.mjs";
+import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
   const model=fitGaze(calibrationTargets.map(target=>({target,feature:feature(target)})));
@@ -24,4 +24,12 @@ test("dark interior pupil and explicit tracking loss",()=>{
 test("validation quality separates loss and estimates",()=>{
   const q=validationSummary([{target:[0,0],xy:[0.3,0.4]},{target:[1,1],xy:null}]);
   assert.deepEqual(q,{count:2,valid:1,rmse:0.5});
+});
+
+test("calibration requires minimum count and fresh-slot coverage",()=>{
+  assert.equal(calibrationCoverage(5,12),false);
+  assert.equal(calibrationCoverage(4,4),false);
+  assert.equal(calibrationCoverage(7,10),true);
+  assert.equal(calibrationCoverage(0,0),false);
+  assert.equal(calibrationCoverage(11,10),false);
 });

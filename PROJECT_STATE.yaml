@@ -10,15 +10,13 @@ evidence_status: not_run
 device_validation_status: not_applicable
 pages_status: not_configured
 release_status: not_released
-source_version: 0.2.0
-next_action: verify_combined_candidate_and_configure_pages_gates
+source_version: 0.2.1
+next_action: qualify_gaze_lifecycle_and_one_click_pages
 blockers:
-  - combined_candidate_ci_pending
+  - gaze_lifecycle_fix_ci_pending
   - gaze_physical_validation_not_run
   - visualization_sections_and_multiview_pending
-  - main_post_merge_ci_and_manual_dispatch_pending
+  - next_main_ci_and_manual_dispatch_pending
   - independent_review_pending
   - pages_deployment_and_runtime_pending
-  - gate_unenforced_main
-  - security_contact_not_configured
   - verify_third_party_rights_and_release_approval

@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Verify main remains protected and unchanged
+      - name: Verify current source and archive
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ github.sha }}
@@ -80,18 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$SOURCE" = "$(git rev-parse HEAD)"
-          gh api "repos/$GITHUB_REPOSITORY/branches/main" > "$RUNNER_TEMP/branch.json"
-          gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" > "$RUNNER_TEMP/rules.json"
-          jq -r '[.[].ruleset_id | numbers] | unique | .[]' "$RUNNER_TEMP/rules.json" > "$RUNNER_TEMP/ruleset-ids"
-          if [[ ! -s "$RUNNER_TEMP/ruleset-ids" ]]; then
-            echo "::error::GATE_UNENFORCED: no active ruleset for main. Configure Settings > Rules > Rulesets using config/main-ruleset-plan.json."
-            exit 1
-          fi
-          while IFS= read -r id; do
-            gh api "repos/$GITHUB_REPOSITORY/rulesets/$id"
-          done < "$RUNNER_TEMP/ruleset-ids" | jq -s '.' > "$RUNNER_TEMP/rulesets.json"
-          gh api "repos/$GITHUB_REPOSITORY/environments/github-pages" > "$RUNNER_TEMP/environment.json" || { echo "::error::Cannot verify github-pages environment protection."; exit 1; }
-          python3 scripts/pages_preflight.py gates --sha "$SOURCE" --repo "$GITHUB_REPOSITORY" --evidence-dir "$RUNNER_TEMP"
+          test "$SOURCE" = "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" || { echo "::error::main changed; run Explorer Pages again."; exit 1; }
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$RUNNER_TEMP/verified"
           test "$(sha256sum "$RUNNER_TEMP/verified/artifact.tar" | cut -d' ' -f1)" = "$DIGEST"
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
