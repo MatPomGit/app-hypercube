@@ -42,6 +42,8 @@ def test_mobile(browser, kind, url):
     page.locator("#status").wait_for()
     ready(page)
     check(page.locator("#scene").get_attribute("aria-label"), "canvas name")
+    check(page.locator("#play").get_attribute("aria-pressed") == "true", "autoplay")
+    check(page.locator("#planes input:checked").evaluate_all("nodes => nodes.map(n => n.parentElement.textContent)") == ["XY", "XZ", "XW"], "default planes")
     for width in (320, 390):
         page.set_viewport_size({"width": width, "height": 844})
         check(page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), "layout overflow")
@@ -58,7 +60,8 @@ def test_mobile(browser, kind, url):
         cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
         until(lambda: page.locator('#yaw').input_value() != yaw, 'touch drag orbit')
         page.evaluate("scrollTo(0,0)")
-        bounds = page.locator("#scene").bounding_box()
+        scene_before = page.locator("#scene").bounding_box()
+        bounds = page.locator("aside").bounding_box()
         x = bounds["x"] + bounds["width"] * 0.5
         y = bounds["y"] + bounds["height"] * 0.7
         cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x":x, "y":y}]})
@@ -66,12 +69,13 @@ def test_mobile(browser, kind, url):
             cdp.send("Input.dispatchTouchEvent", {"type":"touchMove", "touchPoints":[{"x":x,"y":y-dy}]})
             time.sleep(0.04)
         cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
-        until(lambda: page.evaluate("scrollY") > 10, "vertical touch scroll")
+        until(lambda: page.locator("aside").evaluate("e => e.scrollTop") > 10, "vertical controls scroll")
+        check(page.evaluate("scrollY") == 0 and page.locator("#scene").bounding_box() == scene_before, "fixed scene during touch scroll")
         cdp.detach()
     page.locator("#dimension").select_option("10")
     check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")
     page.locator("#reset").tap()
-    page.locator("#play").tap()
+    check(page.locator("#play").get_attribute("aria-pressed") == "true", "reset autoplay")
     until(lambda: page.locator('#angle').input_value() != '25', 'animation did not advance')
     page.locator("#play").tap()
     page.locator("#scene").focus()
@@ -147,7 +151,7 @@ def stability(browser, url):
         check(page.locator("#play").get_attribute("aria-pressed") == "true", "cycle playback")
         page.locator("#reset").click()
         check(page.locator("#dimension").input_value() == "4", "reset dimension")
-        check(page.locator("#play").get_attribute("aria-pressed") == "false", "reset pause")
+        check(page.locator("#play").get_attribute("aria-pressed") == "true", "reset autoplay")
     configure_10d()
     cdp.send("HeapProfiler.collectGarbage")
     heap_after = cdp.send("Runtime.getHeapUsage")["usedSize"]

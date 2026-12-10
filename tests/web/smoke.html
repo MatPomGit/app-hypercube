@@ -21,7 +21,22 @@ frame.addEventListener("load",async()=>{
     await until(()=>el("status")?.textContent==="Ready","initial rendering: "+el("status")?.textContent);
     check(el("dimension").value==="4" && el("counts").textContent.includes("16 vertices") && el("counts").textContent.includes("32 edges"),"initial dimension");
     check(el("gaze-status").textContent==="Camera off" && el("gaze-panel").hidden && el("gaze-stop").disabled && el("gaze-export").disabled,"camera opt-in");
-    const canvas=el("scene"),capture=()=>canvas.toDataURL();
+    const selectedPlanes=()=>Array.from(el("planes").querySelectorAll("input:checked"),box=>box.parentElement.textContent).join(",");
+    check(selectedPlanes()==="XY,XZ,XW","default rotation planes");
+    check(el("play").getAttribute("aria-pressed")==="true","autoplay on load");
+    const canvas=el("scene"),capture=()=>canvas.toDataURL(),panel=d.querySelector("aside");
+    const initialAngleOnLoad=el("angle").value;
+    await until(()=>el("angle").value!==initialAngleOnLoad,"autoplay advances");
+    el("play").click();
+    const checkLayout=()=>{
+      const rect=canvas.getBoundingClientRect(),initialTop=panel.scrollTop;
+      check(rect.width>0 && rect.height>100 && rect.top>=0 && rect.bottom<=w.innerHeight+1,"canvas fully visible");
+      check(d.documentElement.scrollHeight<=w.innerHeight+1,"page does not scroll");
+      panel.scrollTop=panel.scrollHeight;
+      check(panel.scrollTop>0 && canvas.getBoundingClientRect().top===rect.top && canvas.getBoundingClientRect().height===rect.height,"only controls scroll");
+      panel.scrollTop=initialTop;
+    };
+    checkLayout();
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
     check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
     check(el("view-mode").value==="shaded","default shaded");
@@ -38,7 +53,7 @@ frame.addEventListener("load",async()=>{
     check(el("status").textContent==="Ready","10D rendering");
     el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
     const initialAngle=el("angle").value,initialImage=capture();
-    el("play").click();check(el("play").getAttribute("aria-pressed")==="true","play");
+    check(selectedPlanes()==="XY,XZ,XW" && el("play").getAttribute("aria-pressed")==="true","reset restores autoplay and planes");
     await until(()=>el("angle").value!==initialAngle && capture()!==initialImage,"animation does not advance");
     el("play").click();check(el("play").getAttribute("aria-pressed")==="false","pause");
     const pausedAngle=el("angle").value,pausedImage=capture();
@@ -63,8 +78,9 @@ frame.addEventListener("load",async()=>{
     const originalWidth=canvas.width;frame.width="390";
     await until(()=>canvas.width!==originalWidth,"canvas resize");
     check(d.documentElement.scrollWidth<=w.innerWidth+1,"narrow layout overflow");
+    checkLayout();
     check(el("status").textContent==="Ready","final render");
-    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","gaze.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
+    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","gaze.mjs","face.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
     const resources=w.performance.getEntriesByType("resource");
     const loaded=new Set();
     for(const entry of resources){
@@ -83,6 +99,10 @@ frame.addEventListener("load",async()=>{
     const own=(object,key,value)=>Object.defineProperty(object,key,{configurable:true,writable:true,value});
     let clock=100,mediaTime=0,tick=null,feature=[0.5,0.5],currentStream=null,exportBlob=null;
     const originalDraw=w.CanvasRenderingContext2D.prototype.drawImage;
+    const photo=new Image();photo.src="/astronaut.png";await photo.decode();
+    const faceFrame=d.createElement("canvas");faceFrame.width=640;faceFrame.height=480;
+    originalDraw.call(faceFrame.getContext("2d"),photo,115,28,230,173,0,0,640,480);
+    let faceVisible=true;
     own(w.performance,"now",()=>clock);
     own(w,"setInterval",fn=>{tick=fn;return 99;});
     own(w,"clearInterval",()=>{tick=null;});
@@ -92,8 +112,9 @@ frame.addEventListener("load",async()=>{
     own(w.CanvasRenderingContext2D.prototype,"drawImage",function(source,...args){
       if(source!==video)return originalDraw.call(this,source,...args);
       const {width,height}=this.canvas;
+      if(!(width===120&&height===60)&&faceVisible)return originalDraw.call(this,faceFrame,...args);
       this.fillStyle="rgb(210,210,210)";this.fillRect(0,0,width,height);
-      if(feature&&this.canvas!==preview){this.fillStyle="rgb(20,20,20)";this.beginPath();this.arc(feature[0]*(width-1),feature[1]*(height-1),10.5,0,Math.PI*2);this.fill();}
+      if(faceVisible&&feature&&width===120&&height===60){this.fillStyle="rgb(20,20,20)";this.beginPath();this.arc(feature[0]*(width-1),feature[1]*(height-1),10.5,0,Math.PI*2);this.fill();}
     });
     const streamFixture=()=>{const track=new w.EventTarget();track.stopped=false;track.stop=()=>{track.stopped=true;};return {track,getTracks:()=>[track]};};
     const flush=()=>delay(0);
@@ -108,29 +129,34 @@ frame.addEventListener("load",async()=>{
     start.click();await until(()=>tick!==null,"fake camera starts");
     const step=(fresh=true,ms=100)=>{clock+=ms;if(fresh)mediaTime+=0.1;tick();};
     step();
-    preview.setPointerCapture=()=>{};
-    const rect=preview.getBoundingClientRect();
-    for(const [type,fx,fy] of [["pointerdown",0.15,0.2],["pointerup",0.85,0.8]])preview.dispatchEvent(new w.PointerEvent(type,{pointerId:1,button:0,clientX:rect.left+fx*rect.width,clientY:rect.top+fy*rect.height}));
-    check(!cal.disabled,"eye ROI selected");
+    check(!preview.hidden&&preview.width===240&&preview.height===240,"automatic face crop");
+    for(let i=0;i<15;i++)step();
+    check(gs.textContent.includes("Calibration 1/9"),"calibration starts without manual eye selection");
     // All-missing windows must terminate after three attempts.
-    cal.click();feature=null;
-    for(let i=0;i<42;i++)step(false);
-    check(gs.textContent.includes("Calibration failed")&&!cal.disabled,"bounded calibration failure");
-    cal.click();
+    feature=null;
+    for(let i=0;i<60;i++)step(false);
+    check(gs.textContent.includes("Calibration failed")&&cal.disabled&&preview.hidden,"bounded calibration failure and stale preview cleared");
+    feature=[0.5,0.5];step();check(!cal.disabled,"retry enabled after reacquisition");cal.click();
     const targets=[...Array.from({length:9},(_,i)=>[0.15+0.35*(i%3),0.15+0.35*Math.floor(i/3)]),[0.325,0.325],[0.675,0.325],[0.675,0.675],[0.325,0.675]];
-    for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<13;i++)step();}
+    for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<20;i++)step();}
     check(gs.textContent.includes("Experimental gaze active")&&!save.disabled,"nine-point and held-out validation");
     feature=[0.5,0.5];step();const overlay=el("gaze-overlay");
     const overlayContext=overlay.getContext("2d");
     const hasCursor=()=>overlayContext.getImageData(0,0,overlay.width,overlay.height).data.some((v,i)=>i%4===3&&v>0);
     check(hasCursor(),"gaze cursor rendered");
     for(let i=0;i<7;i++)step(false);
-    check(gs.textContent.includes("no fresh camera frame")&&!hasCursor(),"stale frame clears cursor");
+    check(gs.textContent.includes("no fresh camera frame")&&!hasCursor()&&preview.hidden,"stale frame clears cursor and face preview");
     step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
     feature=null;step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
-    // Scroll changes projection geometry, invalidates live calibration, but preserves export.
-    w.scrollBy(0,180);step();
-    check(gs.textContent.includes("Display moved")&&!save.disabled,"scroll retains samples");
+    faceVisible=false;step(true,250);check(preview.hidden&&!hasCursor(),"face loss clears crop and gaze");
+    // Controls scroll independently; only an actual scene resize invalidates calibration.
+    const rectBeforeResize=canvas.getBoundingClientRect().height;
+    panel.scrollTop=panel.scrollHeight;step();
+    check(!gs.textContent.includes("Display moved")&&!save.disabled,"panel scroll preserves calibration");
+    frame.height="780";
+    await until(()=>canvas.getBoundingClientRect().height!==rectBeforeResize,"scene resized");
+    step();
+    check(gs.textContent.includes("Display moved")&&!save.disabled,"resize retains samples");
     const originalClick=w.HTMLAnchorElement.prototype.click;
     own(w.URL,"createObjectURL",blob=>{exportBlob=blob;return "blob:test";});
     own(w.URL,"revokeObjectURL",()=>{});

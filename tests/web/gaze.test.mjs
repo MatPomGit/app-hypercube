@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { detectFace, eyeRegions } from "../../src/web/face.mjs";
 import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
@@ -32,4 +33,11 @@ test("calibration requires minimum count and fresh-slot coverage",()=>{
   assert.equal(calibrationCoverage(7,10),true);
   assert.equal(calibrationCoverage(0,0),false);
   assert.equal(calibrationCoverage(11,10),false);
+});
+
+test("face detector rejects flat frame; eye regions stay within crop",()=>{
+  assert.equal(detectFace(new Uint8ClampedArray(240*180*4).fill(127),240,180),null);
+  assert.equal(detectFace(new Uint8ClampedArray(4),240,180),null);
+  const face={x:20,y:10,w:100,h:100};
+  for(const eye of eyeRegions(face))assert.ok(eye.x>=face.x&&eye.y>=face.y&&eye.x+eye.w<=face.x+face.w&&eye.y+eye.h<=face.y+face.h);
 });

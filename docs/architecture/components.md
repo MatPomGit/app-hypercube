@@ -9,6 +9,8 @@ Status: IMPLEMENTED / NOT_VERIFIED na etapie E4.0.
 | geometry/projection.mjs | Redukcja nD -> 3D, jawny RangeError |
 | rendering/wireframe.mjs | Kamera 3D, Canvas 2D, ścieżki krawędzi |
 | index.html, main.mjs, style.css | Stan Explorer, kontrolki i animacja |
+| face.mjs | Lokalny model LBP, detekcja twarzy i automatyczne regiony oczu |
+| gaze.mjs | Estymacja źrenic, kalibracja, walidacja i lokalny eksport |
 
 Wierzchołki według indeksu bitowego; krawędzie generowane tylko dla bitu zerowego. 10D: 1024 wierzchołki i 5120 krawędzi. Geometria źródłowa niezmienna podczas transformacji. Rotacja i,j: xi'=cos(a)xi−sin(a)xj; xj'=sin(a)xi+cos(a)xj. Każda klatka liczona od wierzchołków bazowych i bieżącego kąta. Zmiana wymiaru resetuje płaszczyzny, kąt i pauzuje animację. Reset przywraca 4D i domyślne kontrolki.
 

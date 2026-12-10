@@ -2,7 +2,9 @@
 
 **Kandydat 0.2.1 | Wspólna kwalifikacja wizualizacji, prototypu wzroku i publikacji | Autor: Mateusz Pomianek.**
 
-Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, komórki 4D oraz opcjonalny eksperymentalny prototyp wzroku z ręcznym ROI; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
+Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, komórki 4D oraz opcjonalny eksperymentalny prototyp wzroku z automatycznym kadrowaniem twarzy i obszarów oczu; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
+
+Domyślnie Explorer uruchamia animację 4D w płaszczyznach XY, XZ i XW. Reset przywraca ten stan. Duża wizualizacja pozostaje w całości widoczna; przewija się wyłącznie panel sterowania (po prawej, na wąskim ekranie poniżej obrazu).
 
 ## Uruchomienie lokalne
 Przygotowanie pakietu wymaga Python 3.12 i PyYAML (w izolowanym venv; wersja w requirements-ci.txt). Przy kolejnym buildzie użyj czystego katalogu wyjściowego. Dla testów zainstaluj requirements-ci.txt w venv; do hostowanego Explorera wystarcza przeglądarka.
@@ -31,4 +33,4 @@ Planowane eksperymenty w [MR01](docs/mental-rotation.md). MVP ma charakter eduka
 
 Apache-2.0, SemVer. Badania korzystają z przypiętego wydania lub SHA. Publikacja i wydanie wymagają oddzielnych dowodów i autoryzacji.
 
-Experimental webcam gaze uses a fixed head and manually selected eye. Changing display geometry stops tracking but preserves derived samples for local export. Clear samples before recalibrating. Camera and accuracy require physical validation.
+Experimental webcam gaze automatically detects a frontal face, crops the preview and locates eye regions. Start the camera and follow the nine calibration dots and four validation targets; keep the head steady. Changing display geometry stops tracking but preserves derived samples for local export. Clear samples before recalibrating. Camera and accuracy require physical validation.

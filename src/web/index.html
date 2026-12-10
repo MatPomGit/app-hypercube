@@ -38,12 +38,12 @@
       <label class="toggle"><input id="colors" type="checkbox" checked> Color edges by axis</label>
       <label class="toggle"><input id="points" type="checkbox" checked> Show vertices</label>
       <fieldset><legend>Experimental webcam gaze</legend>
-        <p class="note">Optional local camera processing. Fixed head and manually selected eye required. No video saved or transmitted. Not a validated eye tracker.</p>
+        <p class="note">Optional local camera processing. Face and eye regions are found automatically. Look at the dots and keep your head steady. No video saved or transmitted. Not a validated eye tracker.</p>
         <div class="buttons"><button id="gaze-start" type="button">Start camera</button><button id="gaze-stop" type="button" disabled>Stop camera</button></div>
         <div id="gaze-panel" hidden>
           <video id="gaze-video" muted playsinline hidden></video>
-          <canvas id="gaze-preview" aria-label="Camera preview; drag around one eye"></canvas>
-          <button id="gaze-calibrate" type="button" disabled>Calibrate 9 points</button>
+          <canvas id="gaze-preview" hidden aria-label="Automatically cropped face preview"></canvas>
+          <button id="gaze-calibrate" type="button" disabled>Retry calibration</button>
           <div class="field"><label for="gaze-view">Gaze overlay</label><select id="gaze-view"><option value="point">Gaze point</option><option value="heatmap">Sample density</option><option value="trail">Recent trajectory</option></select></div>
         </div>
         <div class="buttons"><button id="gaze-clear" type="button" disabled>Clear samples</button><button id="gaze-export" type="button" disabled>Export JSON</button></div>
