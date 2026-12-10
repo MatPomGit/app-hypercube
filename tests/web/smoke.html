@@ -21,7 +21,22 @@ frame.addEventListener("load",async()=>{
     await until(()=>el("status")?.textContent==="Ready","initial rendering: "+el("status")?.textContent);
     check(el("dimension").value==="4" && el("counts").textContent.includes("16 vertices") && el("counts").textContent.includes("32 edges"),"initial dimension");
     check(el("gaze-status").textContent==="Camera off" && el("gaze-panel").hidden && el("gaze-stop").disabled && el("gaze-export").disabled,"camera opt-in");
-    const canvas=el("scene"),capture=()=>canvas.toDataURL();
+    const selectedPlanes=()=>Array.from(el("planes").querySelectorAll("input:checked"),box=>box.parentElement.textContent).join(",");
+    check(selectedPlanes()==="XY,XZ,XW","default rotation planes");
+    check(el("play").getAttribute("aria-pressed")==="true","autoplay on load");
+    const canvas=el("scene"),capture=()=>canvas.toDataURL(),panel=d.querySelector("aside");
+    const initialAngleOnLoad=el("angle").value;
+    await until(()=>el("angle").value!==initialAngleOnLoad,"autoplay advances");
+    el("play").click();
+    const checkLayout=()=>{
+      const rect=canvas.getBoundingClientRect(),initialTop=panel.scrollTop;
+      check(rect.width>0 && rect.height>100 && rect.top>=0 && rect.bottom<=w.innerHeight+1,"canvas fully visible");
+      check(d.documentElement.scrollHeight<=w.innerHeight+1,"page does not scroll");
+      panel.scrollTop=panel.scrollHeight;
+      check(panel.scrollTop>0 && canvas.getBoundingClientRect().top===rect.top && canvas.getBoundingClientRect().height===rect.height,"only controls scroll");
+      panel.scrollTop=initialTop;
+    };
+    checkLayout();
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
     check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
     check(el("view-mode").value==="shaded","default shaded");
@@ -38,7 +53,7 @@ frame.addEventListener("load",async()=>{
     check(el("status").textContent==="Ready","10D rendering");
     el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
     const initialAngle=el("angle").value,initialImage=capture();
-    el("play").click();check(el("play").getAttribute("aria-pressed")==="true","play");
+    check(selectedPlanes()==="XY,XZ,XW" && el("play").getAttribute("aria-pressed")==="true","reset restores autoplay and planes");
     await until(()=>el("angle").value!==initialAngle && capture()!==initialImage,"animation does not advance");
     el("play").click();check(el("play").getAttribute("aria-pressed")==="false","pause");
     const pausedAngle=el("angle").value,pausedImage=capture();
@@ -63,6 +78,7 @@ frame.addEventListener("load",async()=>{
     const originalWidth=canvas.width;frame.width="390";
     await until(()=>canvas.width!==originalWidth,"canvas resize");
     check(d.documentElement.scrollWidth<=w.innerWidth+1,"narrow layout overflow");
+    checkLayout();
     check(el("status").textContent==="Ready","final render");
     const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","gaze.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
     const resources=w.performance.getEntriesByType("resource");
@@ -128,9 +144,14 @@ frame.addEventListener("load",async()=>{
     check(gs.textContent.includes("no fresh camera frame")&&!hasCursor(),"stale frame clears cursor");
     step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
     feature=null;step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
-    // Scroll changes projection geometry, invalidates live calibration, but preserves export.
-    w.scrollBy(0,180);step();
-    check(gs.textContent.includes("Display moved")&&!save.disabled,"scroll retains samples");
+    // Controls scroll independently; only an actual scene resize invalidates calibration.
+    const rectBeforeResize=canvas.getBoundingClientRect().height;
+    panel.scrollTop=panel.scrollHeight;step();
+    check(!gs.textContent.includes("Display moved")&&!save.disabled,"panel scroll preserves calibration");
+    frame.height="780";
+    await until(()=>canvas.getBoundingClientRect().height!==rectBeforeResize,"scene resized");
+    step();
+    check(gs.textContent.includes("Display moved")&&!save.disabled,"resize retains samples");
     const originalClick=w.HTMLAnchorElement.prototype.click;
     own(w.URL,"createObjectURL",blob=>{exportBlob=blob;return "blob:test";});
     own(w.URL,"revokeObjectURL",()=>{});

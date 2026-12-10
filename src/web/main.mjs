@@ -38,7 +38,7 @@ function selectDimension(n) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox"; box.dataset.i = String(i); box.dataset.j = String(j);
-    box.checked = i === 0 && j === (n >= 4 ? 3 : 1);
+    box.checked = i === 0 && j <= 3;
     label.append(box, axisNames[i]+axisNames[j]); ui.planes.append(label);
   }
   ui.counts.textContent = n+"D · "+cube.vertices.length+" vertices · "+cube.edges.length+" edges";
@@ -85,6 +85,7 @@ function reset() {
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
   ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=true;
   selectDimension(4); render();
+  if (ui.status.dataset.error !== "true") play();
 }
 for(let n=2;n<=10;n++){
   const option=document.createElement("option");option.value=String(n);option.textContent=n+"D";

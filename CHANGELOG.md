@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: domyślna animacja XY/XZ/XW i większy, stale widoczny canvas; niezależne przewijanie panelu sterowania, także w układzie mobilnym. Regresje startu, resetu, przewijania i kalibracji gaze.
+
 - 2026-12-10: zwiększono limit smoke przeglądarki z 25 do 90 s po opóźnionym starcie Firefox na main (run 48592089222); zachowano wszystkie asercje i wymagany jawny PASS, dodano diagnostykę czasu i kodu wyjścia.
 
 - 2026-12-10: decyzja właściciela usuwa dodatkowe wymagania administracyjne publikacji Pages; jeden ręczny workflow bez parametrów, automatyczne CI, kontrola aktualnego main, integralności i provenance. Plan rulesetu i jego walidator wycofano. Nowe CI oczekuje.

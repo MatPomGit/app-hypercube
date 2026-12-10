@@ -1,9 +1,12 @@
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10151d;color:#e5eaf0}
-*{box-sizing:border-box}body{margin:0 auto;padding:1rem;max-width:1600px}
-header{margin-bottom:1rem}h1{font-size:1.55rem;margin:0}header p{margin:.25rem 0;color:#aab8c7}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:1rem;align-items:start}
+*{box-sizing:border-box}html{overflow:hidden}body{margin:0;padding:.65rem;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.5rem;overflow:hidden}
+header{margin:0}h1{font-size:1.55rem;margin:0}header p{margin:.25rem 0;color:#aab8c7}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:.65rem;min-height:0}
+.view{display:grid;grid-template-rows:minmax(0,1fr) repeat(5,auto);min-height:0;gap:.25rem}
+aside{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.view p,.view .axis-legend{margin:0}
 .view,aside{background:#1b2430;border:1px solid #3b4656;border-radius:8px;padding:1rem;min-width:0}
-canvas{display:block;width:100%;height:clamp(280px,65vh,720px);background:#10151d;border:1px solid #3b4656;border-radius:4px;touch-action:pan-y pinch-zoom;cursor:grab}
+canvas{display:block;width:100%;height:100%;background:#10151d;border:1px solid #3b4656;border-radius:4px;touch-action:pan-y pinch-zoom;cursor:grab}
 canvas:active{cursor:grabbing}canvas:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9edbff;outline-offset:3px}
 .counts{font-variant-numeric:tabular-nums;font-weight:600;margin:.8rem 0 .3rem}
 #hint,.note{font-size:.85rem;color:#b1bfce;line-height:1.45}#status{min-height:1.4em;font-size:.9rem;margin:.5rem 0 0}
@@ -12,15 +15,15 @@ canvas:active{cursor:grabbing}canvas:focus-visible,button:focus-visible,input:fo
 select,button{font:inherit;background:#263444;color:#e5eaf0;border:1px solid #65758a;border-radius:4px;padding:.5rem}
 button{cursor:pointer;min-height:40px}button:hover{background:#374b60}input[type=range]{width:100%;margin:0;accent-color:#7dd3fc}
 fieldset{border:1px solid #536173;border-radius:4px;margin:0 0 .9rem;padding:.65rem;min-width:0}
-fieldset .field:last-child{margin-bottom:0}.planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;max-height:180px;overflow:auto}
+fieldset .field:last-child{margin-bottom:0}.planes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
 .planes label,.toggle{display:flex;align-items:center;gap:.35rem;min-height:28px}.toggle{margin:.4rem 0}
 input[type=checkbox]{accent-color:#7dd3fc;margin:0}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
 output{float:right;color:#9edbff;font-variant-numeric:tabular-nums}.note{margin-bottom:0}
-@media(max-width:760px){body{padding:.65rem}main{grid-template-columns:1fr}canvas{height:48vh;min-height:260px}}
+@media(max-width:760px){body{padding:.4rem}main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58fr) minmax(0,42fr);gap:.4rem}.view,aside{padding:.5rem}.view{gap:.15rem}#hint,.view .note{font-size:.75rem;line-height:1.25}header h1{font-size:1.2rem}header p{font-size:.85rem}}
 
-footer{font-size:.85rem;color:#b1bfce}footer a{color:#9edbff}aside[inert]{opacity:.75}
+footer{font-size:.85rem;color:#b1bfce}footer p{margin:0}footer a{color:#9edbff}aside[inert]{opacity:.75}
 
 [hidden]{display:none!important}.axis-legend{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}.axis{font-size:.85rem;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:.1rem .35rem}
 .axis-0{color:#7dd3fc}.axis-1{color:#c4b5fd}.axis-2{color:#5eead4}.axis-3{color:#fbbf24}.axis-4{color:#f9a8d4}.axis-5{color:#a3e635}.axis-6{color:#fb923c}.axis-7{color:#93c5fd}.axis-8{color:#e9d5ff}.axis-9{color:#fca5a5}
 
-.scene-shell{position:relative}#gaze-overlay{position:absolute;inset:0;width:100%;height:100%;min-height:0;border:0;background:transparent;pointer-events:none}#gaze-preview{width:100%;height:auto;min-height:0;touch-action:none;cursor:crosshair;margin:.5rem 0}#gaze-status{font-size:.85rem;color:#b1bfce}#gaze-panel button{margin-bottom:.4rem}
+.scene-shell{position:relative;min-height:0;min-width:0}#scene{position:absolute;inset:0}#gaze-overlay{position:absolute;inset:0;width:100%;height:100%;min-height:0;border:0;background:transparent;pointer-events:none}#gaze-preview{width:100%;height:auto;min-height:0;touch-action:none;cursor:crosshair;margin:.5rem 0}#gaze-status{font-size:.85rem;color:#b1bfce}#gaze-panel button{margin-bottom:.4rem}
