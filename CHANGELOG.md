@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: automatyczna detekcja twarzy (lokalny klasyfikator LBP OpenCV), kadrowanie podglądu, automatyczne obszary oczu i start kalibracji, wydłużone okna i pokrycie świeżych klatek; zachowano niezależną walidację, lokalny eksport i zgodę kamery. Testy CI oraz dokładność fizyczna oczekują.
+
 - 2026-12-10: domyślna animacja XY/XZ/XW i większy, stale widoczny canvas; niezależne przewijanie panelu sterowania, także w układzie mobilnym. Regresje startu, resetu, przewijania i kalibracji gaze.
 
 - 2026-12-10: zwiększono limit smoke przeglądarki z 25 do 90 s po opóźnionym starcie Firefox na main (run 48592089222); zachowano wszystkie asercje i wymagany jawny PASS, dodano diagnostykę czasu i kodu wyjścia.

@@ -42,6 +42,7 @@ def run_browser(kind, artifact=None):
                 shutil.copytree(artifact, destination)
                 verify(ROOT / "src/web", destination)
         shutil.copyfile(ROOT / "tests/web/smoke.html", root / "smoke.html")
+        shutil.copyfile(ROOT / "tests/web/astronaut.png", root / "astronaut.png")
         profile = root / "browser-profile"
         profile.mkdir()
         done = Event()
@@ -71,7 +72,7 @@ def run_browser(kind, artifact=None):
 
             def do_GET(self):
                 path = urlsplit(self.path).path
-                if path not in {"/smoke.html", "/app-hypercube/"} and not (
+                if path not in {"/smoke.html", "/astronaut.png", "/app-hypercube/"} and not (
                     path.startswith("/app-hypercube/") and path.removeprefix("/app-hypercube/") in (APP_FILES | set(LEGAL))
                 ):
                     self.send_error(404)

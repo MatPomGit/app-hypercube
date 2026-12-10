@@ -6,3 +6,9 @@ repo-template-app
 Copyright 2026 Mateusz Pomianek
 
 Original template code and documentation are licensed under Apache License 2.0. Third-party materials retain their own terms.
+
+OpenCV 4.12.0 frontal-face LBP cascade (converted parameters in src/web/face.mjs).
+OpenCV contributors, Apache License 2.0 (see LICENSE).
+Source: https://github.com/opencv/opencv/blob/4.12.0/data/lbpcascades/lbpcascade_frontalface.xml
+Source blob: 59850cb9c06de9941f4c1ecbf2c054e476c9b5c7.
+Test-only astronaut.png: NASA image, public domain, via scikit-image v0.24.0; not in the Pages package.

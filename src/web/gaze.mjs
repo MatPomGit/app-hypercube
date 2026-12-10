@@ -1,4 +1,5 @@
-// Experimental fixed-head, manually selected eye ROI. No network or video storage.
+// Experimental automatic face/eye regions; local processing only.
+import { detectFace, eyeRegions } from "./face.mjs";
 export const calibrationTargets=Array.from({length:9},(_,i)=>[0.15+0.35*(i%3),0.15+0.35*Math.floor(i/3)]);
 export const validationTargets=[[0.325,0.325],[0.675,0.325],[0.675,0.675],[0.325,0.675]];
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -32,9 +33,9 @@ export function pupilFeature(rgba,width,height){
   const n=width*height,gray=new Uint8Array(n),hist=new Uint32Array(256);
   for(let i=0;i<n;i++){const j=4*i;gray[i]=Math.round(0.299*rgba[j]+0.587*rgba[j+1]+0.114*rgba[j+2]);hist[gray[i]]++;}
   const quantile=q=>{let s=0;for(let i=0;i<256;i++){s+=hist[i];if(s>=q*n)return i;}return 255;};
-  const low=quantile(0.04),mid=quantile(0.5);
+  const low=quantile(0.02),mid=quantile(0.5);
   if(mid-low<18)return null;
-  const threshold=Math.min(low+5,mid-15),seen=new Uint8Array(n),queue=new Int32Array(n);
+  const threshold=Math.min(low+12,mid-15),seen=new Uint8Array(n),queue=new Int32Array(n);
   let best=null,score=-Infinity;
   for(let i=0;i<n;i++){
     if(seen[i]||gray[i]>threshold)continue;
@@ -47,7 +48,7 @@ export function pupilFeature(rgba,width,height){
       for(const v of neighbors)if(v>=0&&!seen[v]&&gray[v]<=threshold){seen[v]=1;queue[tail++]=v;}
     }
     const w=maxX-minX+1,h=maxY-minY+1,ratio=w/h;
-    if(tail<Math.max(5,n*0.008)||tail>n*0.32||minX===0||minY===0||maxX===width-1||maxY===height-1||ratio<0.45||ratio>2.2||tail/(w*h)<0.4)continue;
+    if(tail<Math.max(5,n*0.004)||tail>n*0.32||minX===0||minY===0||maxX===width-1||maxY===height-1||ratio<0.45||ratio>2.2||tail/(w*h)<0.4)continue;
     const merit=tail-Math.abs(ratio-1)*tail*0.4;
     if(merit>score){score=merit;best=[sx/tail/(width-1),sy/tail/(height-1)];}
   }
@@ -61,7 +62,7 @@ export function validationSummary(pairs){
 export function calibrationCoverage(valid,total){
   return Number.isInteger(valid)&&Number.isInteger(total)&&valid>=5&&total>=valid&&valid/total>=0.7;
 }
-const FRAME_TIMEOUT_MS=500, TARGET_SETTLE_MS=350, TARGET_MS=1250, MAX_ATTEMPTS=3, MAX_SAMPLES=9000;
+const FRAME_TIMEOUT_MS=500, TARGET_SETTLE_MS=650, TARGET_MS=2000, MAX_ATTEMPTS=3, MAX_SAMPLES=9000;
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
@@ -70,15 +71,22 @@ export function initGaze(){
   const ctx=preview.getContext("2d",{willReadFrequently:true}),out=overlay.getContext("2d");
   const crop=document.createElement("canvas");crop.width=120;crop.height=60;
   const cx=crop.getContext("2d",{willReadFrequently:true});
-  if(!ctx||!out||!cx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
-  let stream=null,request=0,timer=0,roi=null,drag=null,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
+  const scan=document.createElement("canvas");
+  const scanCtx=scan.getContext("2d",{willReadFrequently:true});
+  if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
+  let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
     save.disabled=!calibration;clear.disabled=!stream&&!calibration;
-    calibrate.disabled=!stream||!roi||Boolean(calibration)||phase!=="idle";
+    calibrate.disabled=!stream||!face||Boolean(calibration)||phase!=="idle";
+  }
+  function restoreAnimation(){
+    if(resumeAnimation&&!document.hidden&&el("play").getAttribute("aria-pressed")==="false")el("play").click();
+    resumeAnimation=false;
   }
   function finish(reason){
+    restoreAnimation();
     if(calibration&&endReason===null)endReason=reason;
     model=null;phase="idle";index=0;observations=[];slots=0;attempt=1;pairs=[];validation=[];latest=null;gap=false;buttons();paint();
   }
@@ -101,7 +109,7 @@ export function initGaze(){
     if(overlay.width!==w)overlay.width=w;if(overlay.height!==h)overlay.height=h;
     out.clearRect(0,0,w,h);
     const target=phase==="calibration"?calibrationTargets[index]:phase==="validation"?validationTargets[index]:null;
-    if(target){out.fillStyle="#10151d";out.fillRect(0,0,w,h);out.fillStyle="#f8fafc";out.beginPath();out.arc(target[0]*w,target[1]*h,9,0,Math.PI*2);out.fill();out.fillStyle="#dc2626";out.beginPath();out.arc(target[0]*w,target[1]*h,3,0,Math.PI*2);out.fill();return;}
+    if(target){out.fillStyle="#10151d";out.fillRect(0,0,w,h);out.fillStyle="#f8fafc";out.font=Math.max(14,Math.min(24,w/30))+"px system-ui";out.textAlign="center";out.fillText((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+(phase==="calibration"?9:4)+" · Follow the dot with your eyes",w/2,Math.max(22,h*0.07),w-12);out.beginPath();out.arc(target[0]*w,target[1]*h,9,0,Math.PI*2);out.fill();out.fillStyle="#dc2626";out.beginPath();out.arc(target[0]*w,target[1]*h,3,0,Math.PI*2);out.fill();return;}
     if(phase!=="tracking")return;
     if(mode.value==="heatmap"){
       const bins=new Uint32Array(20*20);
@@ -119,13 +127,13 @@ export function initGaze(){
     if(frameCallback!==null&&typeof video.cancelVideoFrameCallback==="function")video.cancelVideoFrameCallback(frameCallback);
     frameCallback=null;
     if(stream)for(const track of stream.getTracks())track.stop();
-    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";roi=null;drag=null;finish(message);
-    ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);
+    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";face=null;eyeMode=null;lastDetection=-Infinity;readySince=null;pendingAuto=false;finish(message);
+    ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);preview.hidden=true;
     start.disabled=false;stopButton.disabled=true;panel.hidden=true;overlay.hidden=true;buttons();paint();notify(message+(calibration?". Derived samples retained until Clear or page close.":""));
   }
-  function advanceTarget(now,feature){
+  function advanceTarget(now,feature,fresh){
     const elapsed=now-pointStart;
-    if(elapsed>=TARGET_SETTLE_MS&&elapsed<TARGET_MS){slots++;if(feature)observations.push(feature);}
+    if(fresh&&elapsed>=TARGET_SETTLE_MS&&elapsed<TARGET_MS){slots++;if(feature)observations.push(feature);}
     if(elapsed<TARGET_MS)return;
     const valid=observations.length,total=slots;
     if(!calibrationCoverage(valid,total)){
@@ -144,8 +152,8 @@ export function initGaze(){
         catch{finish("rank_failure");notify("Calibration failed: insufficient pupil movement. Try again.");}
       }else{
         const quality=validationSummary(validation);
-        if(quality.valid!==4||quality.rmse>0.18){finish("validation_failure");notify("Validation failed. Reposition the eye and recalibrate.");}
-        else{calibration={pairs:[...pairs],validation:[...validation],quality,model};phase="tracking";endReason=null;buttons();notify(activeStatus());}
+        if(quality.valid!==4||quality.rmse>0.18){finish("validation_failure");notify("Validation failed. Face the camera, keep your head steady and retry.");}
+        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
       }
     }else notify((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+targets.length);
   }
@@ -161,26 +169,53 @@ export function initGaze(){
     let feature=null;
     if(fresh){
       lastFresh=now;lastVideoTime=video.currentTime;lastPresented=presented;
-      const w=320,h=Math.max(1,Math.round(w*video.videoHeight/video.videoWidth));
       const size=video.videoWidth+"x"+video.videoHeight;
-      if(frameSize&&frameSize!==size){roi=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Select the eye again.");}
+      if(frameSize&&frameSize!==size){face=null;eyeMode=null;lastDetection=-Infinity;readySince=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Recalibrate.");}
       frameSize=size;
-      if(preview.width!==w)preview.width=w;if(preview.height!==h)preview.height=h;
-      ctx.drawImage(video,0,0,w,h);
-      if(roi){
-        const sx=video.videoWidth/w,sy=video.videoHeight/h;
-        cx.drawImage(video,roi.x*sx,roi.y*sy,roi.w*sx,roi.h*sy,0,0,crop.width,crop.height);
-        feature=pupilFeature(cx.getImageData(0,0,crop.width,crop.height).data,crop.width,crop.height);
-        ctx.strokeStyle=feature?"#5eead4":"#fb7185";ctx.lineWidth=2;ctx.strokeRect(roi.x,roi.y,roi.w,roi.h);
-        if(feature){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(roi.x+feature[0]*roi.w,roi.y+feature[1]*roi.h,3,0,Math.PI*2);ctx.fill();}
+      const scale=Math.min(240/video.videoWidth,240/video.videoHeight);
+      const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
+      if(scan.width!==w)scan.width=w;if(scan.height!==h)scan.height=h;
+      if(now-lastDetection>=200){
+        lastDetection=now;
+        scanCtx.drawImage(video,0,0,w,h);
+        const found=detectFace(scanCtx.getImageData(0,0,w,h).data,w,h);
+        if(found&&face&&Math.hypot(found.x-face.x,found.y-face.y)<face.w*0.25&&Math.abs(found.w-face.w)<face.w*0.3){
+          for(const k of ["x","y","w","h"])face[k]+=0.4*(found[k]-face[k]);
+        }else face=found;
+        buttons();
       }
+      preview.hidden=!face;
+      if(face){
+        const sx=video.videoWidth/w,sy=video.videoHeight/h;
+        if(preview.width!==240)preview.width=240;if(preview.height!==240)preview.height=240;
+        ctx.drawImage(video,face.x*sx,face.y*sy,face.w*sx,face.h*sy,0,0,240,240);
+        const regions=eyeRegions(face),features=regions.map(region=>{
+          cx.drawImage(video,region.x*sx,region.y*sy,region.w*sx,region.h*sy,0,0,crop.width,crop.height);
+          return pupilFeature(cx.getImageData(0,0,crop.width,crop.height).data,crop.width,crop.height);
+        });
+        if(phase==="idle"&&!calibration){
+          eyeMode=features[0]&&features[1]?"both":features[0]?"left":features[1]?"right":null;
+        }
+        feature=eyeMode==="both"?(features.every(Boolean)?features[0].map((v,i)=>(v+features[1][i])/2):null):eyeMode==="left"?features[0]:eyeMode==="right"?features[1]:null;
+        regions.forEach((region,i)=>{
+          const x=(region.x-face.x)/face.w*240,y=(region.y-face.y)/face.h*240,ew=region.w/face.w*240,eh=region.h/face.h*240;
+          ctx.strokeStyle=features[i]?"#5eead4":"#fb7185";ctx.lineWidth=1;ctx.strokeRect(x,y,ew,eh);
+          if(features[i]){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(x+features[i][0]*ew,y+features[i][1]*eh,3,0,Math.PI*2);ctx.fill();}
+        });
+      }else ctx.clearRect(0,0,preview.width,preview.height);
+    }
+    if(phase==="idle"&&pendingAuto){
+      if(!fresh||!feature){if(fresh||now-lastFresh>=FRAME_TIMEOUT_MS)readySince=null;}
+      else if(readySince===null)readySince=now;
+      if(readySince!==null&&fresh&&feature&&now-readySince>=1500)beginCalibration();
+      else notify(!face?"Looking for one face. Look toward the camera.":!feature?"Face detected. Make your eyes visible and improve lighting.":"Face detected. Look at the upcoming dots and keep your head steady.");
     }
     if(phase==="calibration"||phase==="validation"){
-      advanceTarget(now,feature);
+      advanceTarget(now,feature,fresh);
     }else if(phase==="tracking"){
       if(fresh){
         latest=feature?estimateGaze(model,feature):null;gap=false;
-        if(record(now,latest,latest?"estimated":"tracking_lost"))notify(latest?activeStatus():"Tracking lost: eye feature unavailable.");
+        if(record(now,latest,latest?"estimated":"tracking_lost"))notify(latest?activeStatus():"Tracking lost: eye feature unavailable or face not detected.");
       }else if(now-lastFresh>=FRAME_TIMEOUT_MS&&!gap){
         latest=null;gap=true;
         if(record(now,null,"frame_missing",{gap_start_ms:lastFresh}))notify("Tracking lost: no fresh camera frame.");
@@ -200,33 +235,27 @@ export function initGaze(){
       lastFresh=performance.now();scheduleFrames(token);
       panel.hidden=false;overlay.hidden=false;buttons();
       timer=setInterval(()=>{try{frame();}catch{stop("Camera processing failed");}},67);
-      notify("Drag a tight rectangle around one visible eye. Keep your head still.");
+      pendingAuto=!calibration;readySince=null;
+      notify(calibration?"Camera on. Export or clear retained samples before recalibrating.":"Looking for one face. Calibration starts automatically.");
     }catch{if(token===request)stop("Camera unavailable or permission denied.");}
   });
-  const point=event=>{const r=preview.getBoundingClientRect();return [Math.max(0,Math.min(preview.width,(event.clientX-r.left)*preview.width/r.width)),Math.max(0,Math.min(preview.height,(event.clientY-r.top)*preview.height/r.height))];};
-  preview.addEventListener("pointerdown",event=>{if(!stream||!frameSize||event.button!==0)return;drag=point(event);preview.setPointerCapture(event.pointerId);});
-  preview.addEventListener("pointercancel",()=>{drag=null;});
-  preview.addEventListener("pointerup",event=>{
-    if(!drag||!stream)return;
-    const p=point(event),x=Math.floor(Math.min(p[0],drag[0])),y=Math.floor(Math.min(p[1],drag[1])),w=Math.floor(Math.abs(p[0]-drag[0])),h=Math.floor(Math.abs(p[1]-drag[1]));drag=null;
-    if(w<20||h<12){notify("Select a larger eye region.");return;}
-    roi={x,y,w,h};finish("roi_changed");buttons();notify(calibration?"Eye selected. Export or clear retained samples before recalibrating.":"Eye region selected. Start calibration and follow the targets.");
-  });
-  calibrate.addEventListener("click",()=>{
-    if(!stream||!roi||calibration||phase!=="idle")return;
+  function beginCalibration(){
+    if(!stream||!face||!eyeMode||calibration||phase!=="idle")return;
+    pendingAuto=false;readySince=null;
     finish("new_calibration");
-    if(el("play").getAttribute("aria-pressed")==="true")el("play").click();
-    scene.scrollIntoView({block:"start",behavior:"auto"});
-    layout=layoutKey();phase="calibration";pointStart=performance.now();buttons();notify("Calibration 1/9: look at the dot.");paint();
-  });
-  clear.addEventListener("click",()=>{discard();paint();notify(stream?"Samples cleared. Recalibrate.":"Samples cleared. Camera off.");});
+    resumeAnimation=el("play").getAttribute("aria-pressed")==="true";
+    if(resumeAnimation)el("play").click();
+    layout=layoutKey();phase="calibration";pointStart=performance.now();buttons();notify("Calibration 1/9: follow the dots with your eyes.");paint();
+  }
+  calibrate.addEventListener("click",beginCalibration);
+  clear.addEventListener("click",()=>{discard();pendingAuto=false;readySince=null;paint();notify(stream?"Samples cleared. Select Retry calibration.":"Samples cleared. Camera off.");});
   mode.addEventListener("change",paint);
   stopButton.addEventListener("click",()=>stop());
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&(stream||start.disabled))stop("Camera stopped when tab hidden");});
   window.addEventListener("pagehide",()=>{stop();discard();});
   save.addEventListener("click",()=>{
     if(!calibration)return;
-    const data={schema_version:2,estimator:"fixed-roi-dark-component-affine-v1",coordinate_frame:"scene_canvas_normalized",timing_domain:"performance.now_ms",calibration,samples,end_reason:endReason};
+    const data={schema_version:2,estimator:"auto-lbp-face-eye-affine-v2",coordinate_frame:"scene_canvas_normalized",timing_domain:"performance.now_ms",calibration,samples,end_reason:endReason};
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})),a=document.createElement("a");
     a.href=url;a.download="explorer-gaze-demo.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
