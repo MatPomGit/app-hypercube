@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: Explorer Pages, ręczna publikacja przez właściciela bez pól SHA/CI/digest; automatyczny wybór najnowszego CI exact main, raport kandydata i jawny błąd GATE_UNENFORCED zamiast kodu jq 4. Zachowano kontrole i atestację. CI/review oczekują.
+
 - 2026-12-09: rozdzielono domyślną ścieżkę preview MkDocs od produkcji, wydzielono testowalny preflight publikacji i rozszerzono pomiar animacji 10D o próbki kąta/obrazu oraz porównywalny stan sterty. Uzupełniono testy scroll, tabulacji i licencji; publikacja odrębna.
 
 - 2026-12-09: produkcyjny kandydat Pages z kontrolą modułów, licencją, manifestem i deterministycznym archiwum; niezależny preview MkDocs. Dodano obsługę błędu startu, przewijanie dotykowe i testy granicy pakietu. Publikacja pozostaje odrębna.

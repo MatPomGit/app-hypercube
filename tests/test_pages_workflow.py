@@ -11,11 +11,26 @@ class PagesWorkflowTests(unittest.TestCase):
     def test_manual_only_and_least_privilege(self):
         workflow = yaml.load((ROOT / ".github/workflows/pages.yml").read_text(), Loader=yaml.BaseLoader)
         self.assertEqual(set(workflow["on"]), {"workflow_dispatch"})
-        self.assertEqual(workflow["on"]["workflow_dispatch"]["inputs"]["publish"]["default"], "false")
+        self.assertEqual(workflow["on"]["workflow_dispatch"], {})
         self.assertEqual(workflow["permissions"], {})
         self.assertNotIn("pages", workflow["jobs"]["prepare"]["permissions"])
         deploy = workflow["jobs"]["deploy"]
-        self.assertIn("inputs.publish", deploy["if"])
+        prepare = workflow["jobs"]["prepare"]
+        for job in (prepare, deploy):
+            self.assertIn("github.ref == 'refs/heads/main'", job["if"])
+            self.assertIn("github.actor == github.repository_owner", job["if"])
+            self.assertIn("github.triggering_actor == github.repository_owner", job["if"])
+        self.assertEqual(deploy["needs"], "prepare")
+        verify = next(s for s in prepare["steps"] if s.get("id") == "verify")
+        self.assertIn("select-run", verify["run"])
+        self.assertIn("pages_preflight.py candidate", verify["run"])
+        self.assertIn("GITHUB_OUTPUT", verify["run"])
+        self.assertEqual(prepare["outputs"]["digest"], "${{ steps.verify.outputs.digest }}")
+        gate = next(s for s in deploy["steps"] if s.get("name") == "Verify main remains protected and unchanged")
+        self.assertIn("GATE_UNENFORCED", gate["run"])
+        self.assertIn("pages_preflight.py gates", gate["run"])
+        self.assertEqual(gate["env"]["DIGEST"], "${{ needs.prepare.outputs.digest }}")
+        self.assertTrue(any("gh attestation verify" in s.get("run", "") for s in deploy["steps"]))
         self.assertEqual(deploy["environment"]["name"], "github-pages")
         self.assertEqual(deploy["permissions"]["pages"], "write")
         for job in workflow["jobs"].values():

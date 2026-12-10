@@ -7,7 +7,7 @@
 - Materiały redakcyjne pozostają w `site/`; kod aplikacji i licencje dopuszcza wyłącznie jawny profil `explorer_profile`. Dokumentacja techniczna, polityki agentów, ADR, logi i konfiguracja pozostają poza witryną.
 - W `mkdocs.yml` wymagane są `docs_dir: site` i `site_dir: build/docs-preview`. `config/pages-policy.json` określa jawnie dopuszczone pliki źródłowe, hashe SHA-256 statycznych zasobów motywu i zatwierdzone obrazy. Motyw `mkdocs` ma `highlightjs: false`, aby nie ładować kodu z CDN. Aktualizację listy uzasadnij przeglądem diff.
 - Nie używaj w ustawieniach GitHub Pages trybu „Deploy from a branch” wskazującego `main`, root ani `/docs`. Preferuj oddzielnie zatwierdzony workflow publikujący **wyłącznie zbudowany katalog `build/site/`**, z minimalnymi uprawnieniami i kontrolowanym środowiskiem. Alternatywna gałąź `gh-pages` może zawierać wyłącznie zatwierdzone pliki wynikowe.
-- Workflow Explorer Pages jest ręcznie inicjowany, domyślnie bez publikacji. Wynik testów, merge PR ani przygotowanie zawartości `site/` nie uruchamiają deploymentu. Włączanie Pages i publikacja są osobnymi czynnościami R3 wymagającymi zgody właściciela.
+- Workflow Explorer Pages jest ręcznie inicjowany przez właściciela: Actions → Explorer Pages → Run workflow (main), bez parametrów. Ten świadomy wybór zatwierdza publikację konkretnego SHA zdarzenia; kandydat, CI i digest są rozpoznawane automatycznie. Kontrole i zatwierdzenie środowiska pozostają obowiązkowe. Merge PR sam nie uruchamia standardowego deploymentu.
 
 ## 2. Zawartość i nawigacja
 
