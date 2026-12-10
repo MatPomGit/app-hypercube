@@ -8,8 +8,6 @@ Dla niezaufanych PR ustaw `permissions: contents: read` i nie przekazuj sekretó
 
 Wydawanie pakietów i publikacja Pages są osobnymi, jawnie zatwierdzonymi operacjami. Zobacz [audyt szablonu](../reviews/2026-11-19-template-audit.md).
 
-## Wymagana reguła ochrony `main`
+## Publikacja Hypercube Explorer
 
-Przed uznaniem szablonu za gotowy do integracji właściciel musi skonfigurować regułę (Settings → Rules → Rulesets) dla gałęzi domyślnej: **pull request wymagany przed scaleniem**, **minimum jedno zatwierdzenie od innej tożsamości niż autor**, **wymagane status checks `Validate scaffold and security` oraz `Mobile WebKit compatibility`** z workflow `Template quality`, blokowanie usuwania i non-fast-forward. Należy ograniczyć `bypass_mode=always` do zatwierdzonych wyjątków i unikać samodzielnego omijania kontroli przez automatyzacje. Przed włączeniem required checks potwierdź dokładną nazwę checka i jego dostępność na gałęzi.
-
-Weryfikacja administracyjna wymaga negatywnego testu odrzuconego scalenia PR z niezaliczonym/niewykonanym CI oraz bez zatwierdzenia. Sam plik YAML, zielony workflow i zatwierdzenie przez tego samego autora **nie są egzekwowaniem ochrony**. Jeśli plan lub uprawnienia uniemożliwiają poprawną konfigurację, odnotuj `GATE_UNENFORCED / HOLD`; nie oznaczaj bramki jako zakończonej. Zmiana ustawień GitHub nie może być zastąpiona commitem w repozytorium.
+Decyzja właściciela 2026-12-10: w tym repozytorium ochrona gałęzi, rulesety, formalny GitHub approval i dodatkowe zatwierdzenie środowiska nie są bramkami publikacji. Nie przywracaj ich w workflow, skryptach ani instrukcjach. Właściciel uruchamia Explorer Pages na main bez parametrów; automatycznie sprawdzane są CI exact SHA, lista plików i integralność pakietu. Zachowaj minimalne uprawnienia i rzeczywiste ograniczenia platformy.

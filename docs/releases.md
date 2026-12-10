@@ -13,7 +13,7 @@
 
 **R1 — definicja produktu:** aplikacja ma rzeczywistą implementację, uruchamialny instalator/CLI, instrukcję użycia, licencję z prawami dystrybucji, zweryfikowaną obsługę danych i kontakt bezpieczeństwa. Szkielet `src/desktop/example_cli.py` z danymi syntetycznymi nie wystarcza.
 
-**R2 — dowody techniczne:** pełny test unit/contract/integration, uruchomienie z czystej instalacji, kompatybilność platform, skan zależności i licencji, kontrola prywatności, krytyczne testy negatywne oraz test artefaktu wynikowego. Testy muszą dotyczyć exact SHA i **tej samej wersji pakietu, która zostanie opublikowana**. Wymagane obowiązkowe CI i odpowiednia, niezależna recenzja PR; jeżeli ruleset nie wymusza testów/review, oznacz **GATE_UNENFORCED**, a nie „zatwierdzone”.
+**R2 — dowody techniczne:** pełny test unit/contract/integration, uruchomienie z czystej instalacji, kompatybilność platform, skan zależności i licencji, kontrola prywatności, krytyczne testy negatywne oraz test artefaktu wynikowego. Testy muszą dotyczyć exact SHA i **tej samej wersji pakietu, która zostanie opublikowana**. Wymagane są rzeczywiste wyniki CI i odpowiednia recenzja techniczna. W app-hypercube konfiguracja administracyjna GitHub nie stanowi dodatkowej bramki.
 
 **R3 — decyzja wydawnicza:** osobne, jawne upoważnienie właściciela do konkretnej wersji, kanału dystrybucji, zakresu publikacji i ewentualnych kosztów. Ocenę uprawnień, licencji i danych przeprowadza człowiek; żadne pole `publisher_approved: true` samo w sobie nie jest wiarygodnym podpisem.
 
@@ -50,4 +50,4 @@ Stany `NOT_RUN`, `UNAVAILABLE`, `NOT_APPLICABLE` i `PASS` są różne; każde po
 
 ## 6. Lista decyzji wydawniczej
 
-Przed wydaniem odpowiedz dowodowo: czy wersja i SHA są zgodne, CI zostało wymuszone, raporty pochodzą z zaufanego procesu, artefakty są podpisane/zweryfikowane, instalacja i kompatybilność rzeczywiście przeszły, dane i licencje są dopuszczone, aktualny runbook i kontakt bezpieczeństwa działają, rollback przetestowano, a właściciel wyraźnie zatwierdził **ten** kanał dystrybucji? Jeśli którekolwiek wymagane kryterium nie jest spełnione, status pozostaje **HOLD**.
+Przed wydaniem odpowiedz dowodowo: czy wersja i SHA są zgodne, CI rzeczywiście zakończyło się pomyślnie, raporty pochodzą z zaufanego procesu, artefakty są podpisane/zweryfikowane, instalacja i kompatybilność rzeczywiście przeszły, dane i licencje są dopuszczone, aktualny runbook i kontakt bezpieczeństwa działają, rollback przetestowano, a właściciel wyraźnie zatwierdził **ten** kanał dystrybucji? Jeśli którekolwiek wymagane kryterium nie jest spełnione, status pozostaje **HOLD**.
