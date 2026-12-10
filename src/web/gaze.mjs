@@ -79,7 +79,7 @@ export function initGaze(){
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
     save.disabled=!calibration;clear.disabled=!stream&&!calibration;
-    calibrate.disabled=!stream||!face||Boolean(calibration)||phase!=="idle";
+    calibrate.disabled=!stream||!face||!eyeMode||Boolean(calibration)||phase!=="idle";
   }
   function restoreAnimation(){
     if(resumeAnimation&&!document.hidden&&el("play").getAttribute("aria-pressed")==="false")el("play").click();
@@ -194,7 +194,9 @@ export function initGaze(){
           return pupilFeature(cx.getImageData(0,0,crop.width,crop.height).data,crop.width,crop.height);
         });
         if(phase==="idle"&&!calibration){
-          eyeMode=features[0]&&features[1]?"both":features[0]?"left":features[1]?"right":null;
+          const nextMode=features[0]&&features[1]?"both":features[0]?"left":features[1]?"right":null;
+          if(nextMode!==eyeMode)readySince=null;
+          eyeMode=nextMode;buttons();
         }
         feature=eyeMode==="both"?(features.every(Boolean)?features[0].map((v,i)=>(v+features[1][i])/2):null):eyeMode==="left"?features[0]:eyeMode==="right"?features[1]:null;
         regions.forEach((region,i)=>{
@@ -203,6 +205,8 @@ export function initGaze(){
           if(features[i]){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(x+features[i][0]*ew,y+features[i][1]*eh,3,0,Math.PI*2);ctx.fill();}
         });
       }else ctx.clearRect(0,0,preview.width,preview.height);
+    }else if(now-lastFresh>=FRAME_TIMEOUT_MS){
+      face=null;lastDetection=-Infinity;preview.hidden=true;ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);buttons();
     }
     if(phase==="idle"&&pendingAuto){
       if(!fresh||!feature){if(fresh||now-lastFresh>=FRAME_TIMEOUT_MS)readySince=null;}

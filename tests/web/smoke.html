@@ -135,8 +135,8 @@ frame.addEventListener("load",async()=>{
     // All-missing windows must terminate after three attempts.
     feature=null;
     for(let i=0;i<60;i++)step(false);
-    check(gs.textContent.includes("Calibration failed")&&!cal.disabled,"bounded calibration failure");
-    feature=[0.5,0.5];step();cal.click();
+    check(gs.textContent.includes("Calibration failed")&&cal.disabled&&preview.hidden,"bounded calibration failure and stale preview cleared");
+    feature=[0.5,0.5];step();check(!cal.disabled,"retry enabled after reacquisition");cal.click();
     const targets=[...Array.from({length:9},(_,i)=>[0.15+0.35*(i%3),0.15+0.35*Math.floor(i/3)]),[0.325,0.325],[0.675,0.325],[0.675,0.675],[0.325,0.675]];
     for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<20;i++)step();}
     check(gs.textContent.includes("Experimental gaze active")&&!save.disabled,"nine-point and held-out validation");
@@ -145,7 +145,7 @@ frame.addEventListener("load",async()=>{
     const hasCursor=()=>overlayContext.getImageData(0,0,overlay.width,overlay.height).data.some((v,i)=>i%4===3&&v>0);
     check(hasCursor(),"gaze cursor rendered");
     for(let i=0;i<7;i++)step(false);
-    check(gs.textContent.includes("no fresh camera frame")&&!hasCursor(),"stale frame clears cursor");
+    check(gs.textContent.includes("no fresh camera frame")&&!hasCursor()&&preview.hidden,"stale frame clears cursor and face preview");
     step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
     feature=null;step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
     faceVisible=false;step(true,250);check(preview.hidden&&!hasCursor(),"face loss clears crop and gaze");
