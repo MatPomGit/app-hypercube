@@ -1,6 +1,6 @@
 # Hypercube Explorer
 
-**Kandydat 0.2.0 | Wspólna kwalifikacja wizualizacji, prototypu wzroku i publikacji | Autor: Mateusz Pomianek.**
+**Kandydat 0.2.1 | Wspólna kwalifikacja wizualizacji, prototypu wzroku i publikacji | Autor: Mateusz Pomianek.**
 
 Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, komórki 4D oraz opcjonalny eksperymentalny prototyp wzroku z ręcznym ROI; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
@@ -30,3 +30,5 @@ Wymagany Node 22.16.0 oraz Chrome/Chromium i Firefox do testów, nie do korzysta
 Planowane eksperymenty w [MR01](docs/mental-rotation.md). MVP ma charakter edukacyjny, bez zbierania danych uczestników i deklaracji trafności psychometrycznej. Dane uczestników poza repozytorium.
 
 Apache-2.0, SemVer. Badania korzystają z przypiętego wydania lub SHA. Publikacja i wydanie wymagają oddzielnych dowodów i autoryzacji.
+
+Experimental webcam gaze uses a fixed head and manually selected eye. Changing display geometry stops tracking but preserves derived samples for local export. Clear samples before recalibrating. Camera and accuracy require physical validation.

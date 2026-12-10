@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: 0.2.1 candidate, preserve derived gaze snapshot after scroll/resize/stop, clear stale gaze on frame gap, bound calibration retries and report coverage; synthetic browser lifecycle regression. Actual camera accuracy and deployment remain unverified.
+
 - 2026-12-10: candidate 0.2.0 adds optional local fixed-head webcam gaze demonstrator, nine-point calibration, four held-out targets, density/trajectory overlay and local JSON export. Synthetic tests added; physical accuracy and CI pending. No third-party model or participant measurement.
 
 - 2026-12-10: połączono zakresy PR #7 i #8; wycofano historyczny workflow pierwszej publikacji. Jeden ręczny workflow Explorer Pages, bez parametrów, z zachowaniem bramek. Wspólne CI i recenzja oczekują.

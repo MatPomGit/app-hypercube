@@ -1,6 +1,6 @@
 # Runbook
 
-Status: kandydat 0.2.0, wspólne CI i recenzja oczekują. Produkcja pozostaje 0.1.0; nowy deploy NOT_RUN.
+Status: kandydat 0.2.1 po audycie E7; CI na main 0.2.0 48550696488 PASS (113 Python, 47 Node), publikacja NOT_RUN. Produkcja ostatnio potwierdzona przez deploy 0.1.0.
 
 ## Lokalny Explorer
 ```sh
@@ -49,7 +49,7 @@ Sprawdzić domyślny shaded 4D, przełączenie wireframe, osiem komórek, siatk�
 Run 48547624177: przygotowanie PASS; deploy exit 4 na etapie kontroli ochrony. Prawdopodobna przyczyna: jq -e bez wyników ruleset_id. Nowy workflow zgłasza GATE_UNENFORCED, jeśli brak identyfikatorów aktywnych rulesetów. Właściciel konfiguruje reguły zgodnie z config/main-ruleset-plan.json oraz environment github-pages (Settings); agent nie zmienia ustawień. Brak ochrony nadal blokuje standardowy deploy. Zmiana dotyczy UX, nie osłabienia bramek. CI i review nowego HEAD oczekują.
 
 ## Experimental gaze
-Start camera explicitly, select tight visible eye region by dragging, hold head fixed, follow nine calibration and four validation targets. Stop/hidden tab clears samples and stops tracks; export before stopping. Camera permission/lighting/ROI and resize may invalidate calibration; try again. Sample density and trajectory are not validated fixation/saccade metrics. Camera hardware and accuracy NOT_RUN. No automatic activation.
+Start camera explicitly, select tight visible eye region by dragging, hold head fixed, follow nine calibration and four validation targets. Stop/hidden tab stops tracks and clears image buffers; derived samples remain available via Export JSON outside the camera panel until Clear or page close. Scroll/resize invalidates calibration without discarding the snapshot. Clear before starting a new calibration. Camera stall clears cursor after 500 ms; calibration requires at least five valid observations and 70% polling-slot coverage, with three attempts per target. Camera permission/lighting/ROI and resize may invalidate calibration. Sample density and trajectory are not validated fixation/saccade metrics. Camera hardware and accuracy NOT_RUN. No automatic activation.
 
 ## Jednorazowe ustawienia GitHub
 Source: GitHub Actions. Aktywny ruleset main według config/main-ruleset-plan.json; environment github-pages z wymaganym zatwierdzeniem właściciela, bez bypass admina i z możliwością zatwierdzenia przez właściciela uruchamiającego workflow. Prywatny kontakt security. Weryfikacja rzeczywistych ustawień nadal wymagana. Po konfiguracji i PASS aktualnego push CI: Actions → Explorer Pages → Run workflow → main; żadnych pól. Zatwierdzenie środowiska pozostaje osobną bramką GitHub. Nie uruchamiać historycznego Explorer initial Pages publication.
