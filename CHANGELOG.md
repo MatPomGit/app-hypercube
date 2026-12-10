@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: zwiększono limit smoke przeglądarki z 25 do 90 s po opóźnionym starcie Firefox na main (run 48592089222); zachowano wszystkie asercje i wymagany jawny PASS, dodano diagnostykę czasu i kodu wyjścia.
+
 - 2026-12-10: decyzja właściciela usuwa dodatkowe wymagania administracyjne publikacji Pages; jeden ręczny workflow bez parametrów, automatyczne CI, kontrola aktualnego main, integralności i provenance. Plan rulesetu i jego walidator wycofano. Nowe CI oczekuje.
 
 - 2026-12-10: 0.2.1 candidate, preserve derived gaze snapshot after scroll/resize/stop, clear stale gaze on frame gap, bound calibration retries and report coverage; synthetic browser lifecycle regression. Actual camera accuracy and deployment remain unverified.

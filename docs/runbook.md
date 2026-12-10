@@ -1,6 +1,6 @@
 # Runbook
 
-Status: kandydat 0.2.1 po audycie E7; CI na main 0.2.0 48550696488 PASS (113 Python, 47 Node), publikacja NOT_RUN. Produkcja ostatnio potwierdzona przez deploy 0.1.0.
+Status: 0.2.1 na main po PR #9. CI PR 48561917396 PASS; CI main 48592089222 FAIL: Firefox rozpoczął ładowanie po około 24 s przy limicie 25 s. Poprawka limitu oczekuje CI. Publikacja NOT_RUN; ostatni potwierdzony deploy 0.1.0.
 
 ## Lokalny Explorer
 ```sh
@@ -28,7 +28,7 @@ python tests/web/mobile_stability.py --browser chromium
 python -m pip_audit --local
 python scripts/report_ci_licenses.py
 ```
-Polecenia wykonać w czystym checkout i izolowanym venv. Na macOS zainstalować WebKit przez python -m playwright install webkit i uruchomić mobile_stability.py --browser webkit. Node 22.16.0, Python z przypiętymi wymaganiami walidatora w izolacji, zainstalowane Chrome/Chromium i Firefox. Smoke pod prefiksem projektu, z tymczasowym profilem i włączonym sandboxem. Parametr --browser chromium/firefox pozwala odtworzyć pojedynczy test. Przy błędzie sandboxa sprawdzić dostępność systemowego Chrome; nie wyłączać sandboxa. Test zgłasza brak przeglądarki jako UNAVAILABLE i kończy kodem niezerowym. Nie uruchamiać niezaufanego kodu na stałym hoście. Raportować exact SHA; wynik poprzedniego CI nie potwierdza nowego HEAD.
+Polecenia wykonać w czystym checkout i izolowanym venv. Na macOS zainstalować WebKit przez python -m playwright install webkit i uruchomić mobile_stability.py --browser webkit. Node 22.16.0, Python z przypiętymi wymaganiami walidatora w izolacji, zainstalowane Chrome/Chromium i Firefox. Smoke pod prefiksem projektu, z tymczasowym profilem i włączonym sandboxem. Parametr --browser chromium/firefox pozwala odtworzyć pojedynczy test. Limit 90 s na uruchomienie i pełny smoke każdej przeglądarki; brak jawnego wyniku lub błąd nadal powoduje FAIL. Log zawiera czas oraz kod zakończenia procesu. Przy błędzie sandboxa sprawdzić dostępność systemowego Chrome; nie wyłączać sandboxa. Test zgłasza brak przeglądarki jako UNAVAILABLE i kończy kodem niezerowym. Nie uruchamiać niezaufanego kodu na stałym hoście. Raportować exact SHA; wynik poprzedniego CI nie potwierdza nowego HEAD.
 
 ## Przyszły Lab
 Brak zbierania danych w MVP. Po implementacji Lab błąd zapisu zatrzymuje pomiar; eksport lokalny, brak pomiarów w logach repozytorium, retencja według zatwierdzonego protokołu.

@@ -9,12 +9,15 @@ import subprocess
 import tempfile
 import sys
 from threading import Event, Thread
+from time import monotonic
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_web import APP_FILES, build, verify
 from build_pages import LEGAL, verify as verify_pages
+
+SMOKE_TIMEOUT_SECONDS = 90
 
 
 def run_browser(kind, artifact=None):
@@ -92,17 +95,20 @@ def run_browser(kind, artifact=None):
                         "--width", "1280", "--height", "900", url]
             # Browser sandbox stays enabled; no privileged host changes.
             with (root / "browser.log").open("w+b") as log:
+                started = monotonic()
                 process = subprocess.Popen(args, stdout=log, stderr=log)
-                for _ in range(100):
-                    if done.wait(0.25) or process.poll() is not None:
+                while monotonic() - started < SMOKE_TIMEOUT_SECONDS:
+                    remaining = SMOKE_TIMEOUT_SECONDS - (monotonic() - started)
+                    if done.wait(max(0, min(0.25, remaining))) or process.poll() is not None:
                         break
+                elapsed = monotonic() - started
                 if not outcome:
                     log.seek(0)
                     diagnostic = log.read().decode("utf-8", errors="replace")[-5000:]
                     print(diagnostic, flush=True)
-                    print(f"FAIL: {kind} did not report a smoke result", flush=True)
+                    print(f"FAIL: {kind} did not report a smoke result after {elapsed:.1f}s (limit {SMOKE_TIMEOUT_SECONDS}s, exit={process.poll()})", flush=True)
                     return False
-                print(f"{kind}: {outcome[0]}", flush=True)
+                print(f"{kind}: {outcome[0]} ({elapsed:.1f}s)", flush=True)
                 return outcome[0] == "PASS"
         finally:
             if process is not None and process.poll() is None:
