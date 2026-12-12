@@ -7,7 +7,7 @@ Status: 0.2.1 na main po PR #9. CI PR 48561917396 PASS; CI main 48592089222 FAIL
 python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
 python -m http.server 8000 --bind 127.0.0.1 --directory build/site
 ```
-Otworzyć http://127.0.0.1:8000/. Zatrzymać Ctrl+C. Bez npm, kont i serwera aplikacyjnego. Przy błędzie modułu użyć HTTP(S), nie file://. Przy braku Canvas 2D użyć zgodnej przeglądarki. Przy problemie projekcji reset przywraca 4D, XY/XZ/XW i aktywną animację. Przewijanie panelu sterowania nie przesuwa obrazu. W 10D obraz może być gęsty; dostępne kolorowanie osi i wyłączanie punktów.
+Otworzyć http://127.0.0.1:8000/. Zatrzymać Ctrl+C. Bez npm, kont i serwera aplikacyjnego. Przy błędzie modułu użyć HTTP(S), nie file://. Przy braku Canvas 2D użyć zgodnej przeglądarki. Przy problemie projekcji reset przywraca 4D, XY/XZ/XW i aktywną animację. Przewijanie panelu sterowania nie przesuwa obrazu. Shaded faces wykorzystuje normalne rzutowanych ścian i głębokość; przy nakładaniu ścian nie gwarantuje dokładnej okluzji. Test mobile_stability mierzy także animację cieniowaną 4D/5D. W 10D obraz może być gęsty; dostępne kolorowanie osi i wyłączanie punktów.
 
 ## Walidacja
 ```sh

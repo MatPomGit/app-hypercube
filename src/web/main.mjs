@@ -50,7 +50,7 @@ function render() {
   }));
   const view=ui["view-mode"].value;
   ui["cell-field"].hidden=view!=="cell";
-  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Shading describes projected depth.":view==="cell"?"Selected 3D cell of the tesseract.":"Edge structure.");
+  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Directional lighting and depth of projected faces.":view==="cell"?"Selected 3D cell of the tesseract.":"Edge structure.");
   if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
   ui.legend.hidden=!ui.colors.checked;
   ui.angle.value = String(Math.round(angle));

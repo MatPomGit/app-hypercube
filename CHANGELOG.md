@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-12: kompaktowe pole Canvas, większy udział wizualizacji mobilnej, kierunkowe oświetlenie i modulacja barwy głębokością; ograniczona kumulacja jasności ścian 4D/5D. Regresja dopasowania, kolejności i animacji cieniowanej.
+
 - 2026-12-10: automatyczna detekcja twarzy (lokalny klasyfikator LBP OpenCV), kadrowanie podglądu, automatyczne obszary oczu i start kalibracji, wydłużone okna i pokrycie świeżych klatek; zachowano niezależną walidację, lokalny eksport i zgodę kamery. Testy CI oraz dokładność fizyczna oczekują.
 
 - 2026-12-10: domyślna animacja XY/XZ/XW i większy, stale widoczny canvas; niezależne przewijanie panelu sterowania, także w układzie mobilnym. Regresje startu, resetu, przewijania i kalibracji gaze.
