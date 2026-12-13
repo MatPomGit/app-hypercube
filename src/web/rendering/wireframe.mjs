@@ -5,6 +5,8 @@ import { squareFaces, tesseractCells } from "../geometry/hypercube.mjs";
 export const axisNames=["X","Y","Z","W","V","U","T","S","R","Q"];
 const palette=["#7dd3fc","#c4b5fd","#5eead4","#fbbf24","#f9a8d4","#a3e635","#fb923c","#93c5fd","#e9d5ff","#fca5a5"];
 const radians=d=>d*Math.PI/180;
+const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+const facePalette=palette.map(rgb),neutralFace=rgb("#b9c9de");
 function camera(yaw,pitch,scale,width,height){
   const a=radians(yaw),b=radians(pitch),ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
   return ([x,y,z])=>{const u=ca*x+sa*z,w=-sa*x+ca*z,v=cb*y-sb*w;return [width/2+scale*u,height/2-scale*v,scale*(sb*y+cb*w)];};
@@ -20,7 +22,10 @@ export function faceOrder(faces,points){
     const p=face.vertices.map(i=>points[i]),a=p[1].map((v,i)=>v-p[0][i]),b=p[3].map((v,i)=>v-p[0][i]);
     const normal=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=Math.hypot(...normal);
     if(norm<1e-8||Math.abs(normal[2])<1e-8)return [];
-    return [{face,p,depth:p.reduce((sum,v)=>sum+v[2],0)/4,light:Math.abs((normal[0]*0.3-normal[1]*0.4+normal[2]*0.866)/norm)}];
+    // Orient the projected normal toward the camera (positive depth).
+    const side=Math.sign(normal[2]);
+    const light=Math.max(0,side*(-0.36*normal[0]-0.48*normal[1]+0.8*normal[2])/norm);
+    return [{face,p,depth:(p[0][2]+p[1][2]+p[2][2]+p[3][2])/4,light}];
   }).sort((a,b)=>a.depth-b.depth);
 }
 function segment(path,a,b){path.moveTo(a[0],a[1]);path.lineTo(b[0],b[1]);}
@@ -54,8 +59,13 @@ export function createRenderer(canvas){
     if(shaded||cellMode){
       faces??=squareFaces(cube.dimension);
       const visible=selected?faces.filter(f=>f.vertices.every(v=>selected.has(v))):faces;
-      for(const {face,p,light} of faceOrder(visible,points)){
-        ctx.fillStyle=options.colors?palette[face.axes[0]]:"#b9c9de";ctx.globalAlpha=(cellMode?0.25:0.12)+0.20*light;
+      for(const {face,p,depth,light} of faceOrder(visible,points)){
+        // Fixed depth reference prevents brightness pumping during rotation.
+        const near=Math.max(0,Math.min(1,0.5+depth/(2*scale*bound)));
+        const tone=0.28+0.46*light+0.20*near;
+        const color=options.colors?facePalette[face.axes[0]]:neutralFace;
+        ctx.fillStyle="rgb("+color.map(c=>Math.round(c*tone)).join(",")+")";
+        ctx.globalAlpha=cellMode?0.32+0.12*near:(cube.dimension===5?0.09:0.14)+0.09*near;
         ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<4;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill();
       }
     }

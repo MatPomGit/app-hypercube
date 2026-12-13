@@ -101,6 +101,36 @@ def stability(browser, url):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     ready(page)
+    # Exercise the actual shaded renderer at both dimensions, not only 10D wireframe.
+    for dimension in ("4", "5"):
+        page.locator("#dimension").select_option(dimension)
+        check(page.locator("#view-mode").input_value() == "shaded", "shaded mode")
+        page.locator("#planes input").evaluate_all("(nodes) => { nodes.forEach(n => n.checked=true); nodes[0].dispatchEvent(new Event('change', {bubbles:true})); }")
+        bounds = page.locator("#scene").bounding_box()
+        check(bounds["height"] >= 0.70 * 900 and bounds["y"] + bounds["height"] <= 900, "desktop scene fit")
+        page.locator("#play").click()
+        metrics = page.evaluate("""() => new Promise(resolve => {
+            const times=[]; let first=null, previous=null;
+            const angle=()=>document.querySelector('#angle').value;
+            const canvas=document.querySelector('#scene');
+            const start=angle(), image=canvas.toDataURL();
+            function tick(t) {
+                if(first===null) first=t;
+                if(previous!==null) times.push(t-previous);
+                previous=t;
+                if(t-first>=3000) resolve({times, advanced:angle()!==start,
+                    changed:canvas.toDataURL()!==image,
+                    ready:document.querySelector('#status').textContent==='Ready'});
+                else requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        })""")
+        page.locator("#play").click()
+        times = sorted(metrics["times"])
+        check(times and metrics["advanced"] and metrics["changed"] and metrics["ready"], "shaded animation stalled")
+        p95 = times[int(0.95 * (len(times)-1))]
+        print(json.dumps({"dimension":dimension,"shaded":True,"frames":len(times),"p95_ms":p95}))
+        check(p95 <= 50, f"{dimension}D shaded p95 {p95} ms")
     def configure_10d():
         page.locator("#reset").click()
         page.locator("#dimension").select_option("10")
