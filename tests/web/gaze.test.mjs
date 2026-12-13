@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectFace, eyeRegions } from "../../src/web/face.mjs";
-import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage } from "../../src/web/gaze.mjs";
+import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
   const model=fitGaze(calibrationTargets.map(target=>({target,feature:feature(target)})));
@@ -40,4 +40,33 @@ test("face detector rejects flat frame; eye regions stay within crop",()=>{
   assert.equal(detectFace(new Uint8ClampedArray(4),240,180),null);
   const face={x:20,y:10,w:100,h:100};
   for(const eye of eyeRegions(face))assert.ok(eye.x>=face.x&&eye.y>=face.y&&eye.x+eye.w<=face.x+face.w&&eye.y+eye.h<=face.y+face.h);
+});
+
+test("small pupil below two percent of the eye crop remains detectable",()=>{
+  const w=120,h=60,data=new Uint8ClampedArray(w*h*4).fill(210);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*(y*w+x);data[i+3]=255;
+    if((x-65)**2+(y-28)**2<=4**2)data[i]=data[i+1]=data[i+2]=25;
+  }
+  const p=pupilFeature(data,w,h);
+  assert.ok(p&&Math.abs(p[0]-65/119)<0.02&&Math.abs(p[1]-28/59)<0.02);
+});
+test("monocular mode stays stable when the other eye returns",()=>{
+  const eye=[0.5,0.5];
+  assert.equal(selectEyeMode([eye,eye],null),"both");
+  assert.equal(selectEyeMode([eye,null],"both"),"left");
+  assert.equal(selectEyeMode([eye,eye],"left"),"left");
+  assert.equal(selectEyeMode([null,eye],"left"),"right");
+  assert.equal(selectEyeMode([eye,eye],"right"),"right");
+  assert.equal(selectEyeMode([null,null],"right"),null);
+});
+test("callback startup fallback preserves real callback gaps",()=>{
+  assert.equal(freshFrame(true,true,0,0,0.1,-1,499),false);
+  assert.equal(freshFrame(true,true,0,0,0.1,-1,500),true);
+  assert.equal(freshFrame(true,true,0,0,0.2,0.1,67),true);
+  assert.equal(freshFrame(true,true,0,0,0.2,0.2,500),false);
+  assert.equal(freshFrame(true,true,1,0,0.2,0.2,67),true);
+  assert.equal(freshFrame(true,true,1,1,0.3,0.2,500),false);
+  assert.equal(freshFrame(true,false,0,0,0.1,-1,0),true);
+  assert.equal(freshFrame(false,false,0,0,0.2,0.1,500),false);
 });

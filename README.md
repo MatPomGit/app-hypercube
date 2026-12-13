@@ -33,4 +33,4 @@ Planowane eksperymenty w [MR01](docs/mental-rotation.md). MVP ma charakter eduka
 
 Apache-2.0, SemVer. Badania korzystają z przypiętego wydania lub SHA. Publikacja i wydanie wymagają oddzielnych dowodów i autoryzacji.
 
-Experimental webcam gaze automatically detects a frontal face, crops the preview and locates eye regions. Start the camera and follow the nine calibration dots and four validation targets; keep the head steady. Changing display geometry stops tracking but preserves derived samples for local export. Clear samples before recalibrating. Camera and accuracy require physical validation.
+Experimental webcam gaze automatically detects a frontal face, crops the preview and locates eye regions. Start the camera and follow the nine calibration dots and four validation targets; keep the head steady. A consistently usable single eye is sufficient to start calibration when the other eye is intermittently detected. Changing display geometry stops tracking but preserves derived samples for local export. Clear samples before recalibrating. Camera and accuracy require physical validation.

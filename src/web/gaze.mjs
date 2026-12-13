@@ -33,9 +33,10 @@ export function pupilFeature(rgba,width,height){
   const n=width*height,gray=new Uint8Array(n),hist=new Uint32Array(256);
   for(let i=0;i<n;i++){const j=4*i;gray[i]=Math.round(0.299*rgba[j]+0.587*rgba[j+1]+0.114*rgba[j+2]);hist[gray[i]]++;}
   const quantile=q=>{let s=0;for(let i=0;i<256;i++){s+=hist[i];if(s>=q*n)return i;}return 255;};
-  const low=quantile(0.02),mid=quantile(0.5);
+  // A small pupil may occupy less than 2% of a face-relative eye crop.
+  const low=quantile(0.005),mid=quantile(0.5);
   if(mid-low<18)return null;
-  const threshold=Math.min(low+12,mid-15),seen=new Uint8Array(n),queue=new Int32Array(n);
+  const threshold=Math.min(Math.max(low+12,Math.min(quantile(0.02),low+35)),mid-15),seen=new Uint8Array(n),queue=new Int32Array(n);
   let best=null,score=-Infinity;
   for(let i=0;i<n;i++){
     if(seen[i]||gray[i]>threshold)continue;
@@ -63,6 +64,19 @@ export function calibrationCoverage(valid,total){
   return Number.isInteger(valid)&&Number.isInteger(total)&&valid>=5&&total>=valid&&valid/total>=0.7;
 }
 const FRAME_TIMEOUT_MS=500, TARGET_SETTLE_MS=650, TARGET_MS=2000, MAX_ATTEMPTS=3, MAX_SAMPLES=9000;
+// Keep a usable monocular mode instead of alternating when the other eye blinks.
+export function selectEyeMode(features,previous){
+  if(previous==="left"&&features[0]||previous==="right"&&features[1])return previous;
+  return features[0]&&features[1]?"both":features[0]?"left":features[1]?"right":null;
+}
+// Some browsers expose the callback API but never deliver frames for hidden video.
+// Once callbacks have arrived, a stalled callback remains a real tracking gap.
+export function freshFrame(ready,callbackMode,presented,lastPresented,mediaTime,lastVideoTime,sinceFresh){
+  if(!ready)return false;
+  if(callbackMode&&presented>0)return presented!==lastPresented;
+  if(callbackMode&&lastVideoTime<0&&sinceFresh<FRAME_TIMEOUT_MS)return false;
+  return Number.isFinite(mediaTime)&&mediaTime!==lastVideoTime;
+}
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
@@ -165,7 +179,7 @@ export function initGaze(){
     }
     const ready=video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0;
     const callbackMode=typeof video.requestVideoFrameCallback==="function";
-    const fresh=ready&&(callbackMode?presented!==lastPresented:video.currentTime!==lastVideoTime);
+    const fresh=freshFrame(ready,callbackMode,presented,lastPresented,video.currentTime,lastVideoTime,now-lastFresh);
     let feature=null;
     if(fresh){
       lastFresh=now;lastVideoTime=video.currentTime;lastPresented=presented;
@@ -194,7 +208,7 @@ export function initGaze(){
           return pupilFeature(cx.getImageData(0,0,crop.width,crop.height).data,crop.width,crop.height);
         });
         if(phase==="idle"&&!calibration){
-          const nextMode=features[0]&&features[1]?"both":features[0]?"left":features[1]?"right":null;
+          const nextMode=selectEyeMode(features,eyeMode);
           if(nextMode!==eyeMode)readySince=null;
           eyeMode=nextMode;buttons();
         }
@@ -204,9 +218,13 @@ export function initGaze(){
           ctx.strokeStyle=features[i]?"#5eead4":"#fb7185";ctx.lineWidth=1;ctx.strokeRect(x,y,ew,eh);
           if(features[i]){ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(x+features[i][0]*ew,y+features[i][1]*eh,3,0,Math.PI*2);ctx.fill();}
         });
-      }else ctx.clearRect(0,0,preview.width,preview.height);
+      }else{
+        if(phase==="idle"&&!calibration){eyeMode=null;readySince=null;buttons();}
+        ctx.clearRect(0,0,preview.width,preview.height);
+      }
     }else if(now-lastFresh>=FRAME_TIMEOUT_MS){
-      face=null;lastDetection=-Infinity;preview.hidden=true;ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);buttons();
+      face=null;lastDetection=-Infinity;preview.hidden=true;
+      if(phase==="idle"&&!calibration){eyeMode=null;readySince=null;}ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);buttons();
     }
     if(phase==="idle"&&pendingAuto){
       if(!fresh||!feature){if(fresh||now-lastFresh>=FRAME_TIMEOUT_MS)readySince=null;}

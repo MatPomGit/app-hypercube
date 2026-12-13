@@ -108,7 +108,9 @@ frame.addEventListener("load",async()=>{
     own(w,"clearInterval",()=>{tick=null;});
     Object.defineProperties(video,{srcObject:{configurable:true,get:()=>currentStream,set:v=>{currentStream=v;}},readyState:{configurable:true,get:()=>currentStream?2:0},videoWidth:{configurable:true,get:()=>640},videoHeight:{configurable:true,get:()=>480},currentTime:{configurable:true,get:()=>mediaTime}});
     own(video,"play",()=>Promise.resolve());
-    own(video,"requestVideoFrameCallback",undefined);
+    // Simulate a browser with a callback API that never presents hidden video.
+    own(video,"requestVideoFrameCallback",()=>1);
+    own(video,"cancelVideoFrameCallback",()=>{});
     own(w.CanvasRenderingContext2D.prototype,"drawImage",function(source,...args){
       if(source!==video)return originalDraw.call(this,source,...args);
       const {width,height}=this.canvas;
@@ -128,7 +130,7 @@ frame.addEventListener("load",async()=>{
     const device=streamFixture();own(media,"getUserMedia",()=>Promise.resolve(device));
     start.click();await until(()=>tick!==null,"fake camera starts");
     const step=(fresh=true,ms=100)=>{clock+=ms;if(fresh)mediaTime+=0.1;tick();};
-    step();
+    step(true,500);
     check(!preview.hidden&&preview.width===240&&preview.height===240,"automatic face crop");
     for(let i=0;i<15;i++)step();
     check(gs.textContent.includes("Calibration 1/9"),"calibration starts without manual eye selection");
