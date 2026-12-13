@@ -36,24 +36,33 @@ export function pupilFeature(rgba,width,height){
   // A small pupil may occupy less than 2% of a face-relative eye crop.
   const low=quantile(0.005),mid=quantile(0.5);
   if(mid-low<18)return null;
-  const threshold=Math.min(Math.max(low+12,Math.min(quantile(0.02),low+35)),mid-15),seen=new Uint8Array(n),queue=new Int32Array(n);
-  let best=null,score=-Infinity;
-  for(let i=0;i<n;i++){
-    if(seen[i]||gray[i]>threshold)continue;
-    let tail=1,head=0,sx=0,sy=0,minX=width,maxX=0,minY=height,maxY=0;
-    queue[0]=i;seen[i]=1;
-    while(head<tail){
-      const k=queue[head++],x=k%width,y=Math.floor(k/width);
-      sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
-      const neighbors=[x>0?k-1:-1,x<width-1?k+1:-1,y>0?k-width:-1,y<height-1?k+width:-1];
-      for(const v of neighbors)if(v>=0&&!seen[v]&&gray[v]<=threshold){seen[v]=1;queue[tail++]=v;}
+  const secondary=quantile(0.02);
+  const primary=Math.min(Math.max(low+12,Math.min(secondary,low+35)),mid-15);
+  const fallback=Math.min(secondary+12,mid-15);
+  // A dark border can bias the lower quantile; retry only after no valid component.
+  const thresholds=mid-secondary>=18&&fallback>primary?[primary,fallback]:[primary];
+  const queue=new Int32Array(n),seen=new Uint8Array(n);
+  for(const threshold of thresholds){
+    seen.fill(0);
+    let best=null,score=-Infinity;
+    for(let i=0;i<n;i++){
+      if(seen[i]||gray[i]>threshold)continue;
+      let tail=1,head=0,sx=0,sy=0,minX=width,maxX=0,minY=height,maxY=0;
+      queue[0]=i;seen[i]=1;
+      while(head<tail){
+        const k=queue[head++],x=k%width,y=Math.floor(k/width);
+        sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+        const neighbors=[x>0?k-1:-1,x<width-1?k+1:-1,y>0?k-width:-1,y<height-1?k+width:-1];
+        for(const v of neighbors)if(v>=0&&!seen[v]&&gray[v]<=threshold){seen[v]=1;queue[tail++]=v;}
+      }
+      const w=maxX-minX+1,h=maxY-minY+1,ratio=w/h;
+      if(tail<Math.max(5,n*0.004)||tail>n*0.32||minX===0||minY===0||maxX===width-1||maxY===height-1||ratio<0.45||ratio>2.2||tail/(w*h)<0.4)continue;
+      const merit=tail-Math.abs(ratio-1)*tail*0.4;
+      if(merit>score){score=merit;best=[sx/tail/(width-1),sy/tail/(height-1)];}
     }
-    const w=maxX-minX+1,h=maxY-minY+1,ratio=w/h;
-    if(tail<Math.max(5,n*0.004)||tail>n*0.32||minX===0||minY===0||maxX===width-1||maxY===height-1||ratio<0.45||ratio>2.2||tail/(w*h)<0.4)continue;
-    const merit=tail-Math.abs(ratio-1)*tail*0.4;
-    if(merit>score){score=merit;best=[sx/tail/(width-1),sy/tail/(height-1)];}
+    if(best)return best;
   }
-  return best;
+  return null;
 }
 export function validationSummary(pairs){
   const errors=pairs.map(p=>finitePair(p.xy)&&finitePair(p.target)?Math.hypot(p.xy[0]-p.target[0],p.xy[1]-p.target[1]):null);

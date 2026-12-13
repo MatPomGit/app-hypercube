@@ -42,14 +42,23 @@ test("face detector rejects flat frame; eye regions stay within crop",()=>{
   for(const eye of eyeRegions(face))assert.ok(eye.x>=face.x&&eye.y>=face.y&&eye.x+eye.w<=face.x+face.w&&eye.y+eye.h<=face.y+face.h);
 });
 
-test("small pupil below two percent of the eye crop remains detectable",()=>{
+function pupilFixture(radius,gray,border=false){
   const w=120,h=60,data=new Uint8ClampedArray(w*h*4).fill(210);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=4*(y*w+x);data[i+3]=255;
-    if((x-65)**2+(y-28)**2<=4**2)data[i]=data[i+1]=data[i+2]=25;
+    if((x-65)**2+(y-28)**2<=radius**2)data[i]=data[i+1]=data[i+2]=gray;
+    if(border&&y===0&&x<40)data[i]=data[i+1]=data[i+2]=0;
   }
-  const p=pupilFeature(data,w,h);
+  return data;
+}
+test("small pupil below two percent of the eye crop remains detectable",()=>{
+  const p=pupilFeature(pupilFixture(4,25),120,60);
   assert.ok(p&&Math.abs(p[0]-65/119)<0.02&&Math.abs(p[1]-28/59)<0.02);
+});
+test("dark border does not mask an otherwise detectable pupil",()=>{
+  const p=pupilFeature(pupilFixture(8,70,true),120,60);
+  assert.ok(p&&Math.abs(p[0]-65/119)<0.02&&Math.abs(p[1]-28/59)<0.02);
+  assert.equal(pupilFeature(pupilFixture(0,210,true),120,60),null);
 });
 test("monocular mode stays stable when the other eye returns",()=>{
   const eye=[0.5,0.5];

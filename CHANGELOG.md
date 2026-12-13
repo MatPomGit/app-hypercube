@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- 2026-12-13: poprawiono detekcję małych źrenic, stabilność wyboru oka przed kalibracją oraz fallback zegara wideo przy braku pierwszego callbacku. Zachowano progi kalibracji, walidację i lokalność danych; fizyczna dokładność NOT_RUN.
+- 2026-12-13: poprawiono detekcję małych źrenic (również przy ciemnym artefakcie brzegowym), stabilność wyboru oka przed kalibracją oraz fallback zegara wideo przy braku pierwszego callbacku. Zachowano progi kalibracji, walidację i lokalność danych; fizyczna dokładność NOT_RUN.
 
 - 2026-12-12: kompaktowe pole Canvas, większy udział wizualizacji mobilnej, kierunkowe oświetlenie i modulacja barwy głębokością; ograniczona kumulacja jasności ścian 4D/5D. Regresja dopasowania, kolejności i animacji cieniowanej.
 
