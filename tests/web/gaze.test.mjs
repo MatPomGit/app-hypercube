@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectFace, eyeRegions } from "../../src/web/face.mjs";
-import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame } from "../../src/web/gaze.mjs";
+import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
   const model=fitGaze(calibrationTargets.map(target=>({target,feature:feature(target)})));
@@ -78,4 +78,11 @@ test("callback startup fallback preserves real callback gaps",()=>{
   assert.equal(freshFrame(true,true,1,1,0.3,0.2,500),false);
   assert.equal(freshFrame(true,false,0,0,0.1,-1,0),true);
   assert.equal(freshFrame(false,false,0,0,0.2,0.1,500),false);
+});
+
+test("calibration median resists isolated pupil outliers",()=>{
+  assert.deepEqual(medianFeature([[0.2,0.4],[0.2,0.4],[0.9,0.9],[0.2,0.4],[0.2,0.4]]),[0.2,0.4]);
+  assert.deepEqual(medianFeature([[0,0],[1,1]]),[0.5,0.5]);
+  assert.equal(medianFeature([]),null);
+  assert.equal(medianFeature([[NaN,0]]),null);
 });

@@ -23,7 +23,7 @@
       <div class="field"><label for="dimension">Dimension</label><select id="dimension"></select></div>
       <div class="field"><label for="view-mode">Visualization</label><select id="view-mode"></select></div>
       <div class="field" id="cell-field" hidden><label for="cell">Cell (fixed original coordinate)</label><select id="cell"></select></div>
-      <label class="toggle"><input id="grid" type="checkbox" checked> Projected XY reference grid</label>
+      <label class="toggle"><input id="grid" type="checkbox"> Projected XY reference grid</label>
       <div class="field"><label for="projection">nD projection</label><select id="projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></div>
       <p class="note">Projection drops or perspectively reduces extra axes; for 2D and 3D both modes coincide. Edges can overlap. Selected planes share one angle and are applied in displayed order.</p>
       <fieldset><legend>nD rotation planes (in displayed order)</legend><div id="planes" class="planes"></div></fieldset>
@@ -41,7 +41,7 @@
         <p class="note">Optional local camera processing. Face and eye regions are found automatically. Look at the dots and keep your head steady. No video saved or transmitted. Not a validated eye tracker.</p>
         <div class="buttons"><button id="gaze-start" type="button">Start camera</button><button id="gaze-stop" type="button" disabled>Stop camera</button></div>
         <div id="gaze-panel" hidden>
-          <video id="gaze-video" muted playsinline hidden></video>
+          <video id="gaze-video" muted playsinline aria-hidden="true"></video>
           <canvas id="gaze-preview" hidden aria-label="Automatically cropped face preview"></canvas>
           <button id="gaze-calibrate" type="button" disabled>Retry calibration</button>
           <div class="field"><label for="gaze-view">Gaze overlay</label><select id="gaze-view"><option value="point">Gaze point</option><option value="heatmap">Sample density</option><option value="trail">Recent trajectory</option></select></div>
