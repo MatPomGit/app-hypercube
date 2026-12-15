@@ -5,7 +5,7 @@ import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries(["scene","dimension","projection","planes","angle","angle-value",
-  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-field","legend","view-description"].map(id=>[id,byId(id)]));
+  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-field","cell-isolate","cell-isolate-field","legend","view-description"].map(id=>[id,byId(id)]));
 const cache=new Map();
 const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
 const wrap = x => ((x+180)%360+360)%360-180;
@@ -21,7 +21,7 @@ function stop() {
   frame = 0;
   ui.play.textContent = "Play"; ui.play.setAttribute("aria-pressed","false");
 }
-function selectDimension(n) {
+function selectDimension(n,preserveCell=false) {
   if(!cache.has(n))cache.set(n,generateHypercube(n));
   cube=cache.get(n);
   ui["view-mode"].replaceChildren();
@@ -30,7 +30,7 @@ function selectDimension(n) {
   const cells=cubicCells(n);
   if(cells.length)modes.push(["cell","Cell explorer"]);
   for(const [value,name] of modes){const o=document.createElement("option");o.value=value;o.textContent=name;ui["view-mode"].append(o);}
-  ui["view-mode"].value=n<=5?"shaded":"wireframe";
+  ui["view-mode"].value=preserveCell&&cells.length?"cell":n<=5?"shaded":"wireframe";
   ui.cell.replaceChildren();
   for(const [i,{fixed}] of cells.entries()){
     const option=document.createElement("option");option.value=String(i);
@@ -56,6 +56,7 @@ function render() {
   }));
   const view=ui["view-mode"].value;
   ui["cell-field"].hidden=view!=="cell";
+  ui["cell-isolate-field"].hidden=view!=="cell";
   const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Faces toward the viewer are brighter; rear-facing faces are dimmer.":view==="cell"?"Selected 3D cell of the hypercube.":"Edge structure.");
   if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
   ui.legend.hidden=!ui.colors.checked;
@@ -64,7 +65,7 @@ function render() {
   try {
     renderer.draw(cube,rotations,{
       mode:ui.projection.value,yaw:Number(ui.yaw.value),pitch:Number(ui.pitch.value),
-      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view,grid:ui.grid.checked,cell:Number(ui.cell.value)
+      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view,grid:ui.grid.checked,cell:Number(ui.cell.value),isolateCell:ui["cell-isolate"].checked
     });
     status("Ready");
   } catch (error) {
@@ -89,7 +90,7 @@ function reset() {
   stop(); angle=25;
   ui.dimension.value="4"; ui.projection.value="perspective"; ui.speed.value="30";
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
-  ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false;
+  ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false; ui["cell-isolate"].checked=false;
   selectDimension(4); render();
   if (ui.status.dataset.error !== "true") play();
 }
@@ -97,10 +98,10 @@ for(let n=2;n<=10;n++){
   const option=document.createElement("option");option.value=String(n);option.textContent=n+"D";
   ui.dimension.append(option);
 }
-ui.dimension.addEventListener("change",()=>{angle=25;last=null;selectDimension(Number(ui.dimension.value));render()});
+ui.dimension.addEventListener("change",()=>{angle=25;last=null;selectDimension(Number(ui.dimension.value),ui["view-mode"].value==="cell");render()});
 ui.planes.addEventListener("change",render);
 ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});
-for(const id of ["projection","yaw","pitch","zoom","colors","points","view-mode","grid","cell"])ui[id].addEventListener("input",render);
+for(const id of ["projection","yaw","pitch","zoom","colors","points","view-mode","grid","cell","cell-isolate"])ui[id].addEventListener("input",render);
 ui.play.addEventListener("click",()=>playing?stop():play());
 ui.reset.addEventListener("click",reset);
 function orbit(dx,dy) {

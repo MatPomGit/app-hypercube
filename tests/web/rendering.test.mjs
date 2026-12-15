@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { screenPoint,radiusBound,createRenderer,faceOrder } from "../../src/web/rendering/wireframe.mjs";
-import { generateHypercube,squareFaces } from "../../src/web/geometry/hypercube.mjs";
+import { cubicCells,generateHypercube,squareFaces } from "../../src/web/geometry/hypercube.mjs";
 import { project } from "../../src/web/geometry/projection.mjs";
 import { rotatePoints,rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 
@@ -68,4 +68,45 @@ test("projected facing distinguishes opposite faces regardless of winding",()=>{
   const rotated=points.map(([x,y,z])=>[-x,y,-z]);
   assert.equal(faceOrder(faces,rotated,[0,0,0])[0].face,faces[1]);
   assert.deepEqual(facing(faces,rotated),[-1,1]);
+});
+
+test("Canvas paints brighter front faces and isolates only the 12 selected edges", t=>{
+  const fills=[],strokes=[];
+  const noop=()=>{};
+  const ctx={setTransform:noop,fillRect:noop,beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,
+    fill(){fills.push({rgb:Number(this.fillStyle.match(/\d+/)[0]),alpha:this.globalAlpha});},
+    stroke(path){strokes.push(path.lines);}};
+  const before=Object.fromEntries(["window","Path2D"].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  t.after(()=>{for(const [key,descriptor] of Object.entries(before)){
+    if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
+  }});
+  globalThis.window={devicePixelRatio:1};
+  globalThis.Path2D=class {
+    lines=0;
+    moveTo(){}
+    lineTo(){this.lines++;}
+  };
+  const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({width:800,height:500})};
+  const renderer=createRenderer(canvas),cube=generateHypercube(5);
+  const cells=cubicCells(5);
+  const cell=cells.findIndex(c=>c.fixed.every(f=>f.axis>=3&&f.sign===1));
+  assert.ok(cell>=0);
+  for(const mode of ["orthographic","perspective"]){
+    for(const angle of [0,Math.PI]){
+      const rotations=[{i:0,j:2,angle}];
+      const options={mode,yaw:0,pitch:0,zoom:1,view:"cell",cell,colors:false};
+      fills.length=0;strokes.length=0;
+      renderer.draw(cube,rotations,options);
+      assert.equal(fills.length,2);
+      assert.ok(fills[1].rgb>fills[0].rgb && fills[1].alpha>fills[0].alpha);
+      assert.deepEqual(strokes,[68,12]);
+      const allFaces=squareFaces(5).filter(f=>f.vertices.every(v=>cells[cell].vertices.includes(v)));
+      const points=rotatePoints(cube.vertices,rotations,5).map(p=>project(p,mode));
+      const center=[0,0,0];
+      assert.equal(faceOrder(allFaces,points,center).at(-1).face.vertices[0]&4,angle===0?4:0);
+      strokes.length=0;
+      renderer.draw(cube,rotations,{...options,isolateCell:true});
+      assert.deepEqual(strokes,[12]);
+    }
+  }
 });

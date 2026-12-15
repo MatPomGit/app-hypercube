@@ -91,8 +91,13 @@ export function createRenderer(canvas){
     }
     ctx.lineWidth=cube.dimension<=6?1.4:0.75;
     const paths=Array.from({length:options.colors?cube.dimension:1},()=>new Path2D()),muted=new Path2D();
-    for(const [a,b] of cube.edges){const axis=options.colors?Math.log2(a^b):0;segment(selected&&!(selected.has(a)&&selected.has(b))?muted:paths[axis],points[a],points[b]);}
-    if(selected){ctx.globalAlpha=0.20;ctx.strokeStyle="#aab8c7";ctx.stroke(muted);}
+    for(const [a,b] of cube.edges){
+      const outside=selected&&!(selected.has(a)&&selected.has(b));
+      if(outside&&options.isolateCell)continue;
+      const axis=options.colors?Math.log2(a^b):0;
+      segment(outside?muted:paths[axis],points[a],points[b]);
+    }
+    if(selected&&!options.isolateCell){ctx.globalAlpha=0.20;ctx.strokeStyle="#aab8c7";ctx.stroke(muted);}
     ctx.globalAlpha=cube.dimension<=6?0.85:0.36;
     paths.forEach((p,axis)=>{ctx.strokeStyle=options.colors?palette[axis]:"#cbd5e1";ctx.stroke(p);});ctx.globalAlpha=1;
     if(options.points){ctx.fillStyle="#e5eaf0";const size=cube.dimension<=6?3:1.5;for(let i=0;i<points.length;i++){if(selected&&!selected.has(i))continue;const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);}}
