@@ -85,7 +85,9 @@ frame.addEventListener("load",async()=>{
     check(capture()!==triangle2 && el("status").textContent==="Ready","prism rendered");
     set("dimension","5","change");
     check(el("counts").textContent.includes("24 vertices") && el("counts").textContent.includes("60 edges"),"triangular extension in 5D");
-    check(![...el("view-mode").options].some(o=>o.value==="cell"),"cubic-cell mode only for hypercube");
+    set("view-mode","cell");
+    check(el("cell").options.length===12 && el("status").textContent==="Ready","triangular-base cells in 5D");
+    const prismCell=capture();set("cell","11");check(capture()!==prismCell,"triangular cell selection");
     set("shape","circle","change");
     check(el("counts").textContent.includes("192 vertices") && el("counts").textContent.includes("480 edges"),"round base in 5D");
     set("dimension","3","change");
@@ -94,6 +96,15 @@ frame.addEventListener("load",async()=>{
     set("dimension","8","change");
     check(el("counts").textContent.includes("8D · Circular-base solid"),"8D circle-based label");
     check(el("counts").textContent.includes("1536 vertices") && el("counts").textContent.includes("6144 edges") && el("status").textContent==="Ready","round base in 8D");
+    set("view-mode","cell");
+    check(el("cell").options.length===192 && el("status").textContent==="Ready","round-base cells in 8D");
+    set("shape","ball","change");
+    check(el("view-mode").selectedOptions[0].textContent==="Wireframe","8D ball wireframe");
+    const ball=capture();set("view-mode","cell");
+    check(el("view-mode").selectedOptions[0].textContent==="Section explorer","ball sections named correctly");
+    check(el("cell").options.length===56 && capture()!==ball && el("status").textContent==="Ready","8D ball section renders");
+    set("dimension","3","change");
+    check(el("counts").textContent.includes("3D · Ball") && el("status").textContent==="Ready","3D ball mesh");
     check(el("play").getAttribute("aria-pressed")==="false","shape preserves pause");
 
     el("reset").click();check(el("shape").value==="cube" && el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");

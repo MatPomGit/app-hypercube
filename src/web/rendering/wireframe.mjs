@@ -1,6 +1,6 @@
 import { defaultProjectionDistance, project } from "../geometry/projection.mjs";
 import { rotatePoints } from "../geometry/rotation.mjs";
-import { cubicCells, squareFaces, basePrismFaces } from "../geometry/hypercube.mjs";
+import { explorerCells, squareFaces, basePrismFaces } from "../geometry/hypercube.mjs";
 
 export const axisNames=["X","Y","Z","W","V","U","T","S","R","Q"];
 const palette=["#7dd3fc","#c4b5fd","#5eead4","#fbbf24","#f9a8d4","#a3e635","#fb923c","#93c5fd","#e9d5ff","#fca5a5"];
@@ -49,9 +49,9 @@ function reference(ctx,toScreen,n,bound){
 export function createRenderer(canvas){
   const ctx=canvas.getContext("2d",{alpha:false});
   if(!ctx)throw new Error("Canvas 2D is unavailable in this browser.");
-  let cachedCube=null,faces=null,cells=null;
+  let cachedCube=null,faces=null,cells=null,cellIndex=null,selected=null,selectedFaces=null;
   function draw(cube,rotations,options){
-    if(cachedCube!==cube){cachedCube=cube;faces=null;cells=null;}
+    if(cachedCube!==cube){cachedCube=cube;faces=null;cells=null;cellIndex=null;selected=null;selectedFaces=null;}
     const rect=canvas.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
     const dpr=Math.min(window.devicePixelRatio||1,2,4096/width,4096/height);
     const pw=Math.max(1,Math.round(width*dpr)),ph=Math.max(1,Math.round(height*dpr));
@@ -62,21 +62,24 @@ export function createRenderer(canvas){
     const points=rotatePoints(cube.vertices,rotations,cube.dimension).map(p=>toScreen(project(p,options.mode)));
     if(points.some(p=>!p.every(Number.isFinite)))throw new RangeError("Invalid screen coordinates");
     if(options.grid)reference(ctx,toScreen,cube.dimension,bound);
-    const shaded=options.view==="shaded"&&cube.dimension<=5;
-    let selected=null;
-    if(options.view==="cell"&&!cube.shape){
-      cells??=cubicCells(cube.dimension);
-      if(cells.length){
-        const cell=cells[options.cell??0];
-        if(!cell)throw new RangeError("Invalid cell selection");
-        selected=new Set(cell.vertices);
+    const shaded=options.view==="shaded"&&(cube.dimension<=5||options.section);
+    const cellMode=options.view==="cell"&&cube.shape!=="ball";
+    if(cellMode){
+      cells??=explorerCells(cube.dimension,cube.shape??"cube");
+      const index=options.cell??0,cell=cells[index];
+      if(!cell)throw new RangeError("Invalid cell selection");
+      if(index!==cellIndex){
+        cellIndex=index;selected=new Set(cell.vertices);
+        selectedFaces=cube.shape?basePrismFaces(3,cube.shape).map(f=>({
+          axes:[f.axes[0]===2?cell.axis:cube.dimension],
+          vertices:f.vertices.map(v=>cell.vertices[v])
+        })): (faces??=squareFaces(cube.dimension)).filter(f=>f.vertices.every(v=>selected.has(v)));
       }
     }
-    const cellMode=selected!==null;
+    const chosen=cellMode?selected:null;
     if(shaded||cellMode){
-      faces??=cube.shape?basePrismFaces(cube.dimension,cube.shape):squareFaces(cube.dimension);
-      const visible=selected?faces.filter(f=>f.vertices.every(v=>selected.has(v))):faces;
-      const center=selected?[0,1,2].map(axis=>
+      const visible=cellMode?selectedFaces:(faces??=cube.faces??(cube.shape?basePrismFaces(cube.dimension,cube.shape):squareFaces(cube.dimension)));
+      const center=chosen?[0,1,2].map(axis=>
         [...selected].reduce((sum,id)=>sum+points[id][axis],0)/selected.size):toScreen([0,0,0]);
       for(const {face,p,depth,light,facing} of faceOrder(visible,points,center)){
         // Fixed depth reference prevents brightness pumping during rotation.
@@ -92,15 +95,15 @@ export function createRenderer(canvas){
     ctx.lineWidth=cube.dimension<=6?1.4:0.75;
     const paths=Array.from({length:options.colors?cube.dimension+(cube.shape?1:0):1},()=>new Path2D()),muted=new Path2D();
     for(const [a,b,edgeAxis] of cube.edges){
-      const outside=selected&&!(selected.has(a)&&selected.has(b));
+      const outside=chosen&&!(chosen.has(a)&&chosen.has(b));
       if(outside&&options.isolateCell)continue;
       const axis=options.colors?(edgeAxis??Math.log2(a^b)):0;
       segment(outside?muted:paths[axis],points[a],points[b]);
     }
-    if(selected&&!options.isolateCell){ctx.globalAlpha=0.20;ctx.strokeStyle="#aab8c7";ctx.stroke(muted);}
+    if(chosen&&!options.isolateCell){ctx.globalAlpha=0.20;ctx.strokeStyle="#aab8c7";ctx.stroke(muted);}
     ctx.globalAlpha=cube.dimension<=6?0.85:0.36;
     paths.forEach((p,axis)=>{ctx.strokeStyle=options.colors&&axis<cube.dimension?palette[axis]:"#cbd5e1";ctx.stroke(p);});ctx.globalAlpha=1;
-    if(options.points){ctx.fillStyle="#e5eaf0";const size=cube.dimension<=6?3:1.5;for(let i=0;i<points.length;i++){if(selected&&!selected.has(i))continue;const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);}}
+    if(options.points){ctx.fillStyle="#e5eaf0";const size=cube.dimension<=6?3:1.5;for(let i=0;i<points.length;i++){if(chosen&&!chosen.has(i))continue;const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);}}
   }
   return {draw};
 }

@@ -1,12 +1,13 @@
 import { initGaze } from "./gaze.mjs";
-import { MAX_DIMENSION, cubicCells, generateHypercube, generateBasePrism, shapeName } from "./geometry/hypercube.mjs";
+import { MAX_DIMENSION, explorerCells, generateHypercube, generateBasePrism, generateBall, shapeName } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
 import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries(["scene","dimension","shape","projection","planes","angle","angle-value",
-  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-field","cell-isolate","cell-isolate-field","legend","view-description"].map(id=>[id,byId(id)]));
-const cache=new Map();
+  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-label","cell-field","cell-isolate","cell-isolate-field","legend","view-description"].map(id=>[id,byId(id)]));
+const cache=new Map(), sections=new Map();
+let cells=[];
 const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
 const wrap = x => ((x+180)%360+360)%360-180;
 let cube, renderer, angle = 25, playing = false, frame = 0, last = null, drag = null;
@@ -23,25 +24,27 @@ function stop() {
 }
 function selectDimension(n,preserveCell=false) {
   const shape=ui.shape.value,key=shape+":"+n;
-  if(!cache.has(key))cache.set(key,shape==="cube"?generateHypercube(n):generateBasePrism(n,shape));
+  if(!cache.has(key))cache.set(key,shape==="cube"?generateHypercube(n):shape==="ball"?generateBall(n):generateBasePrism(n,shape));
   cube=cache.get(key);
   ui["view-mode"].replaceChildren();
   const modes=[["wireframe","Wireframe"]];
-  if(n<=5)modes.push(["shaded","Shaded faces"]);
-  const cells=shape==="cube"?cubicCells(n):[];
-  if(cells.length)modes.push(["cell","Cell explorer"]);
+  const shaded=n<=5&&(shape!=="ball"||n<=3);
+  if(shaded)modes.push(["shaded","Shaded faces"]);
+  cells=explorerCells(n,shape);
+  if(cells.length)modes.push(["cell",shape==="ball"?"Section explorer":"Cell explorer"]);
   for(const [value,name] of modes){const o=document.createElement("option");o.value=value;o.textContent=name;ui["view-mode"].append(o);}
-  ui["view-mode"].value=preserveCell&&cells.length?"cell":n<=5?"shaded":"wireframe";
+  ui["view-mode"].value=preserveCell&&cells.length?"cell":shaded?"shaded":"wireframe";
   ui.cell.replaceChildren();
-  for(const [i,{fixed}] of cells.entries()){
+  for(const [i,{fixed,axis,axes}] of cells.entries()){
     const option=document.createElement("option");option.value=String(i);
-    option.textContent=fixed.map(({axis,sign})=>axisNames[axis]+" = "+(sign===1?"+1":"−1")).join(", ");
+    const constraints=fixed?.map(({axis,sign})=>axisNames[axis]+" = "+(sign===1?"+1":"−1")).join(", ");
+    option.textContent=axes?axes.map(i=>axisNames[i]).join(", "):axis===undefined?constraints:"XY"+axisNames[axis]+" · "+constraints;
     ui.cell.append(option);
   }
   ui.legend.replaceChildren();
   for(let i=0;i<n;i++){const item=document.createElement("span");item.className="axis axis-"+i;item.textContent=axisNames[i];ui.legend.append(item);}
   if(shape!=="cube"){
-    const base=document.createElement("span");base.textContent=shape==="circle"?"Circle edges":"Triangle edges";ui.legend.append(base);
+    const base=document.createElement("span");base.textContent=shape==="circle"?"Circle edges":shape==="ball"?"Boundary mesh":"Triangle edges";ui.legend.append(base);
   }
   ui.planes.replaceChildren();
   for (const [index,[i,j]] of rotationPlanes(n).entries()) {
@@ -60,16 +63,25 @@ function render() {
   }));
   const view=ui["view-mode"].value;
   ui["cell-field"].hidden=view!=="cell";
-  ui["cell-isolate-field"].hidden=view!=="cell";
-  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Faces toward the viewer are brighter; rear-facing faces are dimmer.":view==="cell"?"Selected 3D cell of the hypercube.":"Edge structure.");
+  const section=view==="cell"&&cube.shape==="ball";
+  ui["cell-isolate-field"].hidden=view!=="cell"||section;
+  const label=section?"Central section (free axes)":"Cell (fixed original coordinates)";
+  if(ui["cell-label"].textContent!==label)ui["cell-label"].textContent=label;
+  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Faces toward the viewer are brighter; rear-facing faces are dimmer.":section?"Central 3D section of the ball.":view==="cell"?"Selected 3D cell.":cube.shape==="ball"?"Sampled coordinate circles on the boundary.":"Edge structure.");
   if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
   ui.legend.hidden=!ui.colors.checked;
   ui.angle.value = String(Math.round(angle));
   ui["angle-value"].value = Math.round(angle)+"°";
   try {
-    renderer.draw(cube,rotations,{
+    let model=cube;
+    if(section){
+      const index=Number(ui.cell.value),key=cube.dimension+":"+index;
+      if(!sections.has(key))sections.set(key,generateBall(cube.dimension,cells[index].axes));
+      model=sections.get(key);
+    }
+    renderer.draw(model,rotations,{
       mode:ui.projection.value,yaw:Number(ui.yaw.value),pitch:Number(ui.pitch.value),
-      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view,grid:ui.grid.checked,cell:Number(ui.cell.value),isolateCell:ui["cell-isolate"].checked
+      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view:section?"shaded":view,section,grid:ui.grid.checked,cell:Number(ui.cell.value),isolateCell:ui["cell-isolate"].checked
     });
     status("Ready");
   } catch (error) {

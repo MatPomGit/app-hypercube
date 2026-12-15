@@ -124,6 +124,76 @@ export function shapeName(n,shape) {
     case "cube": return ({2:"Square",3:"Cube",4:"Tesseract"})[n] ?? "Hypercube";
     case "triangle": return ({2:"Equilateral triangle",3:"Triangular prism"})[n] ?? "Triangular-base polytope";
     case "circle": return ({2:"Disk",3:"Cylinder"})[n] ?? "Circular-base solid";
+    case "ball": return ({2:"Disk",3:"Ball"})[n] ?? "Ball (sampled boundary)";
     default: throw new RangeError("Unknown shape");
   }
+}
+
+/** Full-base prism cells and central coordinate sections for balls. */
+export function explorerCells(n,shape) {
+  assertDimension(n);
+  if(shape==="cube")return cubicCells(n);
+  if(n<4)return [];
+  const cells=[];
+  if(shape==="ball"){
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++)cells.push({axes:[i,j,k]});
+    return cells;
+  }
+  const sides=prismBase(shape).length,layers=2**(n-2);
+  for(let axis=2;axis<n;axis++){
+    const bit=1<<(axis-2);
+    for(let layer=0;layer<layers;layer++){
+      if(layer&bit)continue;
+      const fixed=Array.from({length:n-2},(_,i)=>i+2).filter(i=>i!==axis)
+        .map(i=>({axis:i,sign:layer&(1<<(i-2))?1:-1}));
+      const vertices=Array.from({length:2*sides},(_,i)=>sides*(i<sides?layer:layer|bit)+i%sides);
+      cells.push({axis,fixed,vertices});
+    }
+  }
+  return cells;
+}
+
+/** Sample the spherical boundary, not the filled n-ball. */
+export function generateBall(n,section=null) {
+  assertDimension(n);
+  const segments=24;
+  if(n===2){
+    const disk=generateBasePrism(2,"circle");
+    return {...disk,shape:"ball",faces:basePrismFaces(2,"circle")};
+  }
+  const vertices=[],edges=[],faces=[];
+  if(section===null&&n>3){
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const offset=vertices.length;
+      for(let k=0;k<segments;k++){
+        const a=2*Math.PI*k/segments,p=new Float64Array(n);
+        p[i]=Math.cos(a);p[j]=Math.sin(a);vertices.push(p);
+        edges.push([offset+k,offset+(k+1)%segments,n]);
+      }
+    }
+  }else{
+    const axes=section??[0,1,2],latitudes=8;
+    if(axes.length!==3||new Set(axes).size!==3||axes.some(i=>!Number.isInteger(i)||i<0||i>=n))
+      throw new RangeError("Invalid ball section axes");
+    const add=(x,y,z)=>{
+      const p=new Float64Array(n);
+      p[axes[0]]=x;p[axes[1]]=y;p[axes[2]]=z;vertices.push(p);
+    };
+    add(0,0,1);
+    for(let row=1;row<latitudes;row++){
+      const t=Math.PI*row/latitudes,r=Math.sin(t),z=Math.cos(t);
+      for(let j=0;j<segments;j++){
+        const a=2*Math.PI*j/segments;add(r*Math.cos(a),r*Math.sin(a),z);
+      }
+    }
+    const south=vertices.length;add(0,0,-1);
+    for(let row=0;row<latitudes-1;row++)for(let j=0;j<segments;j++){
+      const a=1+row*segments+j,b=1+row*segments+(j+1)%segments;
+      edges.push([a,b,n]);
+      if(row===0){edges.push([0,a,n]);faces.push({axes:[n],vertices:[0,a,b]});}
+      if(row===latitudes-2){edges.push([a,south,n]);faces.push({axes:[n],vertices:[a,south,b]});}
+      else{edges.push([a,a+segments,n]);faces.push({axes:[n],vertices:[a,a+segments,b+segments,b]});}
+    }
+  }
+  return {dimension:n,vertices,edges,faces,shape:"ball"};
 }

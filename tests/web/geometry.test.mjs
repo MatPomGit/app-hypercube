@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateBasePrism, basePrismFaces, shapeName } from "../../src/web/geometry/hypercube.mjs";
+import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateBasePrism, basePrismFaces, shapeName, explorerCells, generateBall } from "../../src/web/geometry/hypercube.mjs";
 import { rotate, rotatePoints, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
@@ -177,4 +177,34 @@ test("every supported shape and dimension has an accurate label",()=>{
   }
   assert.throws(()=>shapeName(9,"cube"),RangeError);
   assert.throws(()=>shapeName(3,"unknown"),RangeError);
+});
+
+test("prism cells retain the complete triangular or circular base in 4D–8D",()=>{
+  for(const [shape,sides] of [["triangle",3],["circle",24]])for(let n=4;n<=8;n++){
+    const parent=generateBasePrism(n,shape),cells=explorerCells(n,shape);
+    assert.equal(cells.length,(n-2)*2**(n-3));
+    assert.equal(new Set(cells.map(c=>c.vertices.join(","))).size,cells.length);
+    for(const {fixed,vertices,axis} of cells){
+      assert.equal(new Set(vertices).size,2*sides);
+      assert.equal(fixed.length,n-3);
+      assert.ok(vertices.every(v=>fixed.every(({axis,sign})=>parent.vertices[v][axis]===sign)));
+      assert.equal(new Set(vertices.map(v=>parent.vertices[v][axis])).size,2);
+    }
+  }
+});
+
+test("ball samples have unit radius and sections fix omitted axes at zero",()=>{
+  for(let n=2;n<=8;n++){
+    const model=generateBall(n),cells=explorerCells(n,"ball");
+    assert.ok(model.vertices.length>0&&model.edges.length>0);
+    assert.ok(model.vertices.every(p=>p.length===n&&Math.abs(Math.hypot(...p)-1)<1e-12));
+    assert.ok(model.edges.every(([a,b])=>a!==b&&model.vertices[a]&&model.vertices[b]));
+    assert.equal(cells.length,n<4?0:n*(n-1)*(n-2)/6);
+    for(const {axes} of cells){
+      const section=generateBall(n,axes);
+      assert.ok(section.faces.length>0);
+      assert.ok(section.vertices.every(v=>Math.abs(Math.hypot(...v)-1)<1e-12&&v.every((x,i)=>axes.includes(i)||x===0)));
+    }
+  }
+  assert.throws(()=>generateBall(5,[0,0,2]),RangeError);
 });
