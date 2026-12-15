@@ -40,11 +40,11 @@ function selectDimension(n) {
   ui.legend.replaceChildren();
   for(let i=0;i<n;i++){const item=document.createElement("span");item.className="axis axis-"+i;item.textContent=axisNames[i];ui.legend.append(item);}
   ui.planes.replaceChildren();
-  for (const [i,j] of rotationPlanes(n)) {
+  for (const [index,[i,j]] of rotationPlanes(n).entries()) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox"; box.dataset.i = String(i); box.dataset.j = String(j);
-    box.checked = i === 0 && j <= 3;
+    box.checked = n === 5 ? index < 6 : i === 0 && j <= 3;
     label.append(box, axisNames[i]+axisNames[j]); ui.planes.append(label);
   }
   ui.counts.textContent = n+"D · "+cube.vertices.length+" vertices · "+cube.edges.length+" edges";
@@ -56,7 +56,7 @@ function render() {
   }));
   const view=ui["view-mode"].value;
   ui["cell-field"].hidden=view!=="cell";
-  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Directional lighting and depth of projected faces.":view==="cell"?"Selected 3D cell of the hypercube.":"Edge structure.");
+  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Faces toward the viewer are brighter; rear-facing faces are dimmer.":view==="cell"?"Selected 3D cell of the hypercube.":"Edge structure.");
   if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
   ui.legend.hidden=!ui.colors.checked;
   ui.angle.value = String(Math.round(angle));

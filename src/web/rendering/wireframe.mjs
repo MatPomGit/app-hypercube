@@ -16,16 +16,25 @@ export function radiusBound(n,mode){
   if(mode==="orthographic"||n<=3)return Math.sqrt(n);
   const d=defaultProjectionDistance(n);return Math.sqrt(n/(1-(n-3)*n/(d*d)));
 }
-/** Approximate painter order and two-sided lighting of projected faces. */
-export function faceOrder(faces,points){
+/** Painter order and approximate facing of projected faces relative to a center. */
+export function faceOrder(faces,points,center=null){
   return faces.flatMap(face=>{
     const p=face.vertices.map(i=>points[i]),a=p[1].map((v,i)=>v-p[0][i]),b=p[3].map((v,i)=>v-p[0][i]);
     const normal=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=Math.hypot(...normal);
     if(norm<1e-8||Math.abs(normal[2])<1e-8)return [];
-    // Orient the projected normal toward the camera (positive depth).
+
+    const midpoint=p[0].map((_,i)=>(p[0][i]+p[1][i]+p[2][i]+p[3][i])/4);
     const side=Math.sign(normal[2]);
     const light=Math.max(0,side*(-0.36*normal[0]-0.48*normal[1]+0.8*normal[2])/norm);
-    return [{face,p,depth:(p[0][2]+p[1][2]+p[2][2]+p[3][2])/4,light}];
+    let facing=0;
+    if(center){
+      // Orient the normal away from the projected center, independent of vertex winding.
+      // Fade to neutral when projection does not give a clear outward direction.
+      const radial=midpoint.map((value,i)=>value-center[i]);
+      const alignment=normal.reduce((sum,value,i)=>sum+value*radial[i],0)/(norm*Math.max(1e-8,Math.hypot(...radial)));
+      facing=normal[2]/norm*Math.max(-1,Math.min(1,alignment/0.15));
+    }
+    return [{face,p,depth:midpoint[2],light,facing}];
   }).sort((a,b)=>a.depth-b.depth);
 }
 function segment(path,a,b){path.moveTo(a[0],a[1]);path.lineTo(b[0],b[1]);}
@@ -67,13 +76,16 @@ export function createRenderer(canvas){
     if(shaded||cellMode){
       faces??=squareFaces(cube.dimension);
       const visible=selected?faces.filter(f=>f.vertices.every(v=>selected.has(v))):faces;
-      for(const {face,p,depth,light} of faceOrder(visible,points)){
+      const center=selected?[0,1,2].map(axis=>
+        [...selected].reduce((sum,id)=>sum+points[id][axis],0)/selected.size):toScreen([0,0,0]);
+      for(const {face,p,depth,light,facing} of faceOrder(visible,points,center)){
         // Fixed depth reference prevents brightness pumping during rotation.
         const near=Math.max(0,Math.min(1,0.5+depth/(2*scale*bound)));
-        const tone=0.28+0.46*light+0.20*near;
+        const tone=0.25+0.32*light+0.16*near+0.18*facing;
         const color=options.colors?facePalette[face.axes[0]]:neutralFace;
         ctx.fillStyle="rgb("+color.map(c=>Math.round(c*tone)).join(",")+")";
-        ctx.globalAlpha=cellMode?0.32+0.12*near:(cube.dimension===5?0.09:0.14)+0.09*near;
+        const opacity=cellMode?0.32+0.12*near:(cube.dimension===5?0.09:0.14)+0.09*near;
+        ctx.globalAlpha=opacity*(0.78+0.22*facing);
         ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<4;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill();
       }
     }

@@ -29,6 +29,7 @@ frame.addEventListener("load",async()=>{
     const initialAngleOnLoad=el("angle").value;
     await until(()=>el("angle").value!==initialAngleOnLoad,"autoplay advances");
     set("dimension","5","change");check(el("play").getAttribute("aria-pressed")==="true","dimension preserves playback");
+    check(selectedPlanes()==="XY,XZ,XW,XV,YZ,YW","six default 5D rotation planes");
     await until(()=>el("angle").value!=="25","animation advances after dimension change");
     set("dimension","4","change");
     el("play").click();

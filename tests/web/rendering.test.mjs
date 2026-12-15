@@ -56,3 +56,16 @@ test("4D and 5D rotations retain a safe fit and finite ordered faces",()=>{
     }
   }
 });
+
+test("projected facing distinguishes opposite faces regardless of winding",()=>{
+  const slab=z=>[[-1,-1,z],[1,-1,z],[1,1,z],[-1,1,z]];
+  const points=[...slab(-1),...slab(1)];
+  const faces=[{vertices:[0,1,2,3]},{vertices:[4,5,6,7]}];
+  const facing=(fs,ps,center=[0,0,0])=>faceOrder(fs,ps,center).map(f=>f.facing);
+  assert.deepEqual(facing(faces,points),[-1,1]);
+  assert.deepEqual(facing(faces.map(f=>({vertices:[...f.vertices].reverse()})),points),[-1,1]);
+  assert.deepEqual(facing(faces,points,[0,0,1]),[-1,0]);
+  const rotated=points.map(([x,y,z])=>[-x,y,-z]);
+  assert.equal(faceOrder(faces,rotated,[0,0,0])[0].face,faces[1]);
+  assert.deepEqual(facing(faces,rotated),[-1,1]);
+});

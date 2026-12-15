@@ -4,7 +4,7 @@
 
 Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, Cell Explorer (8 sześcianów w 4D i 40 w 5D) oraz opcjonalny eksperymentalny prototyp wzroku z automatycznym kadrowaniem twarzy i obszarów oczu; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
-Domyślnie Explorer uruchamia animację 4D w płaszczyznach XY, XZ i XW. Reset przywraca ten stan i ukrywa siatkę XY. Zmiana wymiaru zachowuje aktywną animację lub ręcznie wybraną pauzę. Duża wizualizacja z kompaktowym opisem pozostaje w całości widoczna; przewija się wyłącznie panel sterowania (po prawej, na wąskim ekranie poniżej obrazu).
+Domyślnie Explorer uruchamia animację 4D w płaszczyznach XY, XZ i XW. Po przejściu do 5D zaznacza XY, XZ, XW, XV, YZ i YW. Reset przywraca ten stan i ukrywa siatkę XY. Zmiana wymiaru zachowuje aktywną animację lub ręcznie wybraną pauzę. Duża wizualizacja z kompaktowym opisem pozostaje w całości widoczna; przewija się wyłącznie panel sterowania (po prawej, na wąskim ekranie poniżej obrazu).
 
 ## Uruchomienie lokalne
 Przygotowanie pakietu wymaga Python 3.12 i PyYAML (w izolowanym venv; wersja w requirements-ci.txt). Przy kolejnym buildzie użyj czystego katalogu wyjściowego. Dla testów zainstaluj requirements-ci.txt w venv; do hostowanego Explorera wystarcza przeglądarka.
