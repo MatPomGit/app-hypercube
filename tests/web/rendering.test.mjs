@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { screenPoint,radiusBound,createRenderer,faceOrder } from "../../src/web/rendering/wireframe.mjs";
+import { screenPoint,radiusBound,createRenderer,faceOrder,coveredVertices } from "../../src/web/rendering/wireframe.mjs";
 import { cubicCells,generateHypercube,squareFaces } from "../../src/web/geometry/hypercube.mjs";
 import { project } from "../../src/web/geometry/projection.mjs";
 import { rotatePoints,rotationPlanes } from "../../src/web/geometry/rotation.mjs";
@@ -71,9 +71,9 @@ test("projected facing distinguishes opposite faces regardless of winding",()=>{
 });
 
 test("Canvas paints brighter front faces and isolates only the 12 selected edges", t=>{
-  const fills=[],strokes=[];
+  const fills=[],strokes=[],pointStyles=[];
   const noop=()=>{};
-  const ctx={setTransform:noop,fillRect:noop,beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,
+  const ctx={setTransform:noop,fillRect(x,y,w,h){if(w===3&&h===3)pointStyles.push(this.fillStyle);},beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,
     fill(){fills.push({rgb:Number(this.fillStyle.match(/\d+/)[0]),alpha:this.globalAlpha});},
     stroke(path){strokes.push(path.lines);}};
   const before=Object.fromEntries(["window","Path2D"].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
@@ -94,9 +94,10 @@ test("Canvas paints brighter front faces and isolates only the 12 selected edges
   for(const mode of ["orthographic","perspective"]){
     for(const angle of [0,Math.PI]){
       const rotations=[{i:0,j:2,angle}];
-      const options={mode,yaw:0,pitch:0,zoom:1,view:"cell",cell,colors:false};
-      fills.length=0;strokes.length=0;
+      const options={mode,yaw:0,pitch:0,zoom:1,view:"cell",cell,colors:false,points:true};
+      fills.length=0;strokes.length=0;pointStyles.length=0;
       renderer.draw(cube,rotations,options);
+      assert.deepEqual(pointStyles,[...Array(4).fill("#778599"),...Array(4).fill("#e5eaf0")]);
       assert.equal(fills.length,2);
       assert.ok(fills[1].rgb>fills[0].rgb && fills[1].alpha>fills[0].alpha);
       assert.deepEqual(strokes,[68,12]);
@@ -109,4 +110,15 @@ test("Canvas paints brighter front faces and isolates only the 12 selected edges
       assert.deepEqual(strokes,[12]);
     }
   }
+});
+
+test("vertex occlusion interpolates sloping face depth and skips coplanar or incident points",()=>{
+  const points=[[0,0,0],[2,0,2],[2,2,2],[0,2,0],
+    [0.25,1,0.5],[1.75,1,1.5],[1,1,1],[2.5,1,0],[1,1,2],[1,1,-1]];
+  const faces=[{vertices:[0,1,2,3]}],indices=points.map((_,i)=>i);
+  assert.deepEqual([...coveredVertices(points,faceOrder(faces,points),indices)],
+    [0,0,0,0,0,1,0,0,0,1]);
+  const reversed=[{vertices:[3,2,1,0]}];
+  assert.deepEqual([...coveredVertices(points,faceOrder(reversed,points),[5])],
+    [0,0,0,0,0,1,0,0,0,0]);
 });

@@ -37,6 +37,33 @@ export function faceOrder(faces,points,center=null){
     return [{face,p,depth:midpoint[2],light,facing}];
   }).sort((a,b)=>a.depth-b.depth);
 }
+/** Occlusion in the projected image using interpolated depth, not face-average depth. */
+export function coveredVertices(points,ordered,indices,depthEpsilon=1e-6){
+  const covered=new Uint8Array(points.length);
+  for(let f=ordered.length-1;f>=0;f--){
+    const {face,p}=ordered[f],a=p[0],incident=new Set(face.vertices);
+    const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]);
+    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const triangles=[];
+    for(let i=1;i<p.length-1;i++){
+      const b=p[i].map((x,j)=>x-a[j]),c=p[i+1].map((x,j)=>x-a[j]);
+      const det=b[0]*c[1]-b[1]*c[0];
+      if(Math.abs(det)>1e-8)triangles.push({b,c,det});
+    }
+    for(const i of indices){
+      const [x,y,z]=points[i];
+      if(covered[i]||x<left-1e-6||x>right+1e-6||y<top-1e-6||y>bottom+1e-6||incident.has(i))continue;
+      const dx=x-a[0],dy=y-a[1];
+      for(const {b,c,det} of triangles){
+        const u=(dx*c[1]-dy*c[0])/det,v=(b[0]*dy-b[1]*dx)/det;
+        if(u>=-1e-7&&v>=-1e-7&&u+v<=1+1e-7&&a[2]+u*b[2]+v*c[2]>z+depthEpsilon){
+          covered[i]=1;break;
+        }
+      }
+    }
+  }
+  return covered;
+}
 function segment(path,a,b){path.moveTo(a[0],a[1]);path.lineTo(b[0],b[1]);}
 function reference(ctx,toScreen,n,bound){
   const extent=Math.max(1,bound)*0.85;
@@ -77,11 +104,13 @@ export function createRenderer(canvas){
       }
     }
     const chosen=cellMode?selected:null;
+    let ordered=[];
     if(shaded||cellMode){
       const visible=cellMode?selectedFaces:(faces??=cube.faces??(cube.shape?basePrismFaces(cube.dimension,cube.shape):squareFaces(cube.dimension)));
       const center=chosen?[0,1,2].map(axis=>
         [...selected].reduce((sum,id)=>sum+points[id][axis],0)/selected.size):toScreen([0,0,0]);
-      for(const {face,p,depth,light,facing} of faceOrder(visible,points,center)){
+      ordered=faceOrder(visible,points,center);
+      for(const {face,p,depth,light,facing} of ordered){
         // Fixed depth reference prevents brightness pumping during rotation.
         const near=Math.max(0,Math.min(1,0.5+depth/(2*scale*bound)));
         const tone=0.25+0.32*light+0.16*near+0.18*facing;
@@ -103,7 +132,20 @@ export function createRenderer(canvas){
     if(chosen&&!options.isolateCell){ctx.globalAlpha=0.20;ctx.strokeStyle="#aab8c7";ctx.stroke(muted);}
     ctx.globalAlpha=cube.dimension<=6?0.85:0.36;
     paths.forEach((p,axis)=>{ctx.strokeStyle=options.colors&&axis<cube.dimension?palette[axis]:"#cbd5e1";ctx.stroke(p);});ctx.globalAlpha=1;
-    if(options.points){ctx.fillStyle="#e5eaf0";const size=cube.dimension<=6?3:1.5;for(let i=0;i<points.length;i++){if(chosen&&!chosen.has(i))continue;const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);}}
+    if(options.points){
+      const indices=chosen?[...chosen]:Array.from(points.keys());
+      const covered=ordered.length?coveredVertices(points,ordered,indices,Math.max(1e-6,scale*1e-5)):null;
+      const size=cube.dimension<=6?3:1.5;
+      for(const hidden of (covered?[true,false]:[false])){
+        ctx.fillStyle=hidden?"#778599":"#e5eaf0";
+        ctx.globalAlpha=hidden?0.68:1;
+        for(const i of indices){
+          if(Boolean(covered?.[i])!==hidden)continue;
+          const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);
+        }
+      }
+      ctx.globalAlpha=1;
+    }
   }
   return {draw};
 }

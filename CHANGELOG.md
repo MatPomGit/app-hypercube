@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-15: przyciemniono wierzchołki zasłonięte przez ściany w rzucie.
+
 - 2026-12-15: dodano rodzinę kul z przekrojami 3D oraz eksplorację komórek o pełnej podstawie trójkątnej i kołowej.
 
 - 2026-12-15: nazwa aktualnej figury wyświetla się przy wymiarze.
