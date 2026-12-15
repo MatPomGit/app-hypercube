@@ -62,8 +62,8 @@ frame.addEventListener("load",async()=>{
     set("cell","39");
     check(capture()!==cell5 && el("status").textContent==="Ready","last 5D cell renders");
     check(!el("cell-isolate-field").hidden && !el("cell-isolate").checked,"isolation is optional");
-    const overlay=capture();el("cell-isolate").click();
-    check(capture()!==overlay && el("status").textContent==="Ready","isolation hides context edges");
+    const cellOverlay=capture();el("cell-isolate").click();
+    check(capture()!==cellOverlay && el("status").textContent==="Ready","isolation hides context edges");
     set("dimension","4","change");
     check(el("view-mode").value==="cell" && el("cell").options.length===8 && el("cell").value==="0","preserve Cell Explorer into 4D");
     set("dimension","5","change");
