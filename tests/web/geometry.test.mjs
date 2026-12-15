@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateHypercube, squareFaces, tesseractCells } from "../../src/web/geometry/hypercube.mjs";
+import { cubicCells, generateHypercube, squareFaces, tesseractCells } from "../../src/web/geometry/hypercube.mjs";
 import { rotate, rotatePoints, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
@@ -121,4 +121,24 @@ test("eight cubic cells and shared faces",()=>{
   assert.equal(cells.length,8);
   for(const cell of cells){const v=new Set(cell.vertices);assert.equal(v.size,8);assert.equal(edges.filter(e=>e.every(x=>v.has(x))).length,12);assert.equal(faces.filter(f=>f.vertices.every(x=>v.has(x))).length,6);}
   for(const f of faces)assert.equal(cells.filter(c=>f.vertices.every(v=>c.vertices.includes(v))).length,2);
+});
+
+test("5D has 40 distinct cubic faces with two fixed coordinates",()=>{
+  const {vertices,edges}=generateHypercube(5),faces=squareFaces(5),cells=cubicCells(5);
+  assert.equal(cells.length,40);
+  assert.equal(new Set(cells.map(c=>c.vertices.join(","))).size,40);
+  assert.deepEqual(cubicCells(6),[]);
+  assert.deepEqual(cubicCells(4).map(({fixed:[{axis, sign}]})=>[axis,sign]),
+    Array.from({length:8},(_,i)=>[i>>1,i%2?1:-1]));
+  for(const {fixed,vertices:indices} of cells){
+    const v=new Set(indices);
+    assert.equal(fixed.length,2);
+    assert.ok(fixed[0].axis<fixed[1].axis);
+    assert.equal(v.size,8);
+    assert.ok(indices.every(i=>fixed.every(({axis,sign})=>vertices[i][axis]===sign)));
+    assert.equal(edges.filter(e=>e.every(i=>v.has(i))).length,12);
+    assert.equal(faces.filter(f=>f.vertices.every(i=>v.has(i))).length,6);
+  }
+  for(const {vertices:quad} of faces)
+    assert.equal(cells.filter(c=>quad.every(i=>c.vertices.includes(i))).length,3);
 });

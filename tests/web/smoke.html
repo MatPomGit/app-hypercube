@@ -52,6 +52,17 @@ frame.addEventListener("load",async()=>{
     const perspective=capture();set("projection","orthographic");check(perspective!==capture(),"projection changes render");
     set("dimension","5","change");check(el("counts").textContent.includes("80 edges"),"5D topology");
     check(el("play").getAttribute("aria-pressed")==="false","dimension preserves explicit pause");
+    set("projection","perspective");
+    const shaded5=capture();
+    set("view-mode","cell");
+    check(!el("cell-field").hidden && el("cell").options.length===40 && el("cell").value==="0","5D cell selector");
+    const cell5=capture();
+    check(cell5!==shaded5,"5D Cell Explorer changes rendering");
+    set("cell","39");
+    check(capture()!==cell5 && el("status").textContent==="Ready","last 5D cell renders");
+    set("dimension","4","change");
+    set("view-mode","cell");
+    check(el("cell").options.length===8 && el("cell").value==="0","4D cell selector restored");
     set("dimension","10","change");check(el("counts").textContent.includes("5120 edges"),"10D topology");
     check(el("view-mode").value==="wireframe" && el("view-mode").options.length===1,"10D mode bound");
     check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");

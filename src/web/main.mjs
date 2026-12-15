@@ -1,5 +1,5 @@
 import { initGaze } from "./gaze.mjs";
-import { generateHypercube } from "./geometry/hypercube.mjs";
+import { cubicCells, generateHypercube } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
 import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
@@ -27,10 +27,16 @@ function selectDimension(n) {
   ui["view-mode"].replaceChildren();
   const modes=[["wireframe","Wireframe"]];
   if(n<=5)modes.push(["shaded","Shaded faces"]);
-  if(n===4)modes.push(["cell","Cell explorer"]);
+  const cells=cubicCells(n);
+  if(cells.length)modes.push(["cell","Cell explorer"]);
   for(const [value,name] of modes){const o=document.createElement("option");o.value=value;o.textContent=name;ui["view-mode"].append(o);}
   ui["view-mode"].value=n<=5?"shaded":"wireframe";
-  ui.cell.value="0";
+  ui.cell.replaceChildren();
+  for(const [i,{fixed}] of cells.entries()){
+    const option=document.createElement("option");option.value=String(i);
+    option.textContent=fixed.map(({axis,sign})=>axisNames[axis]+" = "+(sign===1?"+1":"−1")).join(", ");
+    ui.cell.append(option);
+  }
   ui.legend.replaceChildren();
   for(let i=0;i<n;i++){const item=document.createElement("span");item.className="axis axis-"+i;item.textContent=axisNames[i];ui.legend.append(item);}
   ui.planes.replaceChildren();
@@ -50,7 +56,7 @@ function render() {
   }));
   const view=ui["view-mode"].value;
   ui["cell-field"].hidden=view!=="cell";
-  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Directional lighting and depth of projected faces.":view==="cell"?"Selected 3D cell of the tesseract.":"Edge structure.");
+  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Directional lighting and depth of projected faces.":view==="cell"?"Selected 3D cell of the hypercube.":"Edge structure.");
   if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
   ui.legend.hidden=!ui.colors.checked;
   ui.angle.value = String(Math.round(angle));
@@ -91,7 +97,6 @@ for(let n=2;n<=10;n++){
   const option=document.createElement("option");option.value=String(n);option.textContent=n+"D";
   ui.dimension.append(option);
 }
-for(let i=0;i<8;i++){const o=document.createElement("option");o.value=String(i);o.textContent=axisNames[i>>1]+" = "+(i%2?"+1":"−1");ui.cell.append(o);}
 ui.dimension.addEventListener("change",()=>{angle=25;last=null;selectDimension(Number(ui.dimension.value));render()});
 ui.planes.addEventListener("change",render);
 ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});

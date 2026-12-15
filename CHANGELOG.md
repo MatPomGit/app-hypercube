@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-15: Cell Explorer obsługuje 40 sześciennych komórek 3D w 5D. Wybór ośmiu komórek w 4D pozostaje bez zmian.
+
 - 2026-12-15: domyślnie ukryta siatka XY, zachowanie stanu animacji przy zmianie wymiaru, renderowalny niewidoczny element video i odporna mediana próbek kalibracji. Dokładność fizyczna NOT_RUN.
 
 - 2026-12-13: poprawiono detekcję małych źrenic (również przy ciemnym artefakcie brzegowym), stabilność wyboru oka przed kalibracją oraz fallback zegara wideo przy braku pierwszego callbacku. Zachowano progi kalibracji, walidację i lokalność danych; fizyczna dokładność NOT_RUN.

@@ -1,6 +1,6 @@
 import { defaultProjectionDistance, project } from "../geometry/projection.mjs";
 import { rotatePoints } from "../geometry/rotation.mjs";
-import { squareFaces, tesseractCells } from "../geometry/hypercube.mjs";
+import { cubicCells, squareFaces } from "../geometry/hypercube.mjs";
 
 export const axisNames=["X","Y","Z","W","V","U","T","S","R","Q"];
 const palette=["#7dd3fc","#c4b5fd","#5eead4","#fbbf24","#f9a8d4","#a3e635","#fb923c","#93c5fd","#e9d5ff","#fca5a5"];
@@ -53,9 +53,17 @@ export function createRenderer(canvas){
     const points=rotatePoints(cube.vertices,rotations,cube.dimension).map(p=>toScreen(project(p,options.mode)));
     if(points.some(p=>!p.every(Number.isFinite)))throw new RangeError("Invalid screen coordinates");
     if(options.grid)reference(ctx,toScreen,cube.dimension,bound);
-    const shaded=options.view==="shaded"&&cube.dimension<=5,cellMode=options.view==="cell"&&cube.dimension===4;
+    const shaded=options.view==="shaded"&&cube.dimension<=5;
     let selected=null;
-    if(cellMode){cells??=tesseractCells();const cell=cells[options.cell??0];if(!cell)throw new RangeError("Invalid cell selection");selected=new Set(cell.vertices);}
+    if(options.view==="cell"){
+      cells??=cubicCells(cube.dimension);
+      if(cells.length){
+        const cell=cells[options.cell??0];
+        if(!cell)throw new RangeError("Invalid cell selection");
+        selected=new Set(cell.vertices);
+      }
+    }
+    const cellMode=selected!==null;
     if(shaded||cellMode){
       faces??=squareFaces(cube.dimension);
       const visible=selected?faces.filter(f=>f.vertices.every(v=>selected.has(v))):faces;

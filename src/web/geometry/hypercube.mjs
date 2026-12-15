@@ -40,9 +40,23 @@ export function squareFaces(n) {
   }
   return faces;
 }
-export function tesseractCells(){
-  return Array.from({length:8},(_,id)=>{
-    const axis=id>>1,sign=id%2?1:-1;
-    return {axis,sign,vertices:Array.from({length:16},(_,i)=>i).filter(i=>Boolean(i&(1<<axis))===(sign===1))};
-  });
+/** Cubic faces in the Explorer's supported dimensions (4D and 5D). */
+export function cubicCells(n) {
+  assertDimension(n);
+  if (n !== 4 && n !== 5) return [];
+  const all = Array.from({length:2 ** n}, (_, i) => i), cells = [];
+  for (const mask of all) {
+    const axes = Array.from({length:n}, (_, i) => i).filter(i => mask & (1 << i));
+    if (axes.length !== n - 3) continue;
+    for (const signs of all) {
+      if ((signs & mask) !== signs) continue;
+      const fixed = axes.map(axis => ({axis, sign:signs & (1 << axis) ? 1 : -1}));
+      cells.push({fixed, vertices:all.filter(v => (v & mask) === signs)});
+    }
+  }
+  return cells;
+}
+
+export function tesseractCells() {
+  return cubicCells(4).map(({fixed:[{axis, sign}], vertices}) => ({axis, sign, vertices}));
 }

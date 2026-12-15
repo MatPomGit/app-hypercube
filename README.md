@@ -2,7 +2,7 @@
 
 **Kandydat 0.2.1 | Wspólna kwalifikacja wizualizacji, prototypu wzroku i publikacji | Autor: Mateusz Pomianek.**
 
-Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, komórki 4D oraz opcjonalny eksperymentalny prototyp wzroku z automatycznym kadrowaniem twarzy i obszarów oczu; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
+Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, Cell Explorer (8 sześcianów w 4D i 40 w 5D) oraz opcjonalny eksperymentalny prototyp wzroku z automatycznym kadrowaniem twarzy i obszarów oczu; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
 Domyślnie Explorer uruchamia animację 4D w płaszczyznach XY, XZ i XW. Reset przywraca ten stan i ukrywa siatkę XY. Zmiana wymiaru zachowuje aktywną animację lub ręcznie wybraną pauzę. Duża wizualizacja z kompaktowym opisem pozostaje w całości widoczna; przewija się wyłącznie panel sterowania (po prawej, na wąskim ekranie poniżej obrazu).
 
