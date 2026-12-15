@@ -43,3 +43,6 @@ footer{font-size:.85rem;color:#b1bfce}footer p{margin:0}footer a{color:#9edbff}a
   #status{grid-row:4;grid-column:2;align-self:end}
 }
 @media(max-width:760px){.view .axis-legend{gap:.2rem}.axis{font-size:.75rem;padding:0 .25rem}}
+
+/* Keep video renderable for frame callbacks without displaying it. */
+#gaze-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}

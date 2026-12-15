@@ -43,6 +43,7 @@ def test_mobile(browser, kind, url):
     ready(page)
     check(page.locator("#scene").get_attribute("aria-label"), "canvas name")
     check(page.locator("#play").get_attribute("aria-pressed") == "true", "autoplay")
+    check(not page.locator("#grid").is_checked(), "grid hidden by default")
     check(page.locator("#planes input:checked").evaluate_all("nodes => nodes.map(n => n.parentElement.textContent)") == ["XY", "XZ", "XW"], "default planes")
     for width in (320, 390):
         page.set_viewport_size({"width": width, "height": 844})
@@ -74,6 +75,7 @@ def test_mobile(browser, kind, url):
         cdp.detach()
     page.locator("#dimension").select_option("10")
     check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")
+    check(page.locator("#play").get_attribute("aria-pressed") == "true", "dimension preserves playback")
     page.locator("#reset").tap()
     check(page.locator("#play").get_attribute("aria-pressed") == "true", "reset autoplay")
     until(lambda: page.locator('#angle').input_value() != '25', 'animation did not advance')
@@ -108,7 +110,8 @@ def stability(browser, url):
         page.locator("#planes input").evaluate_all("(nodes) => { nodes.forEach(n => n.checked=true); nodes[0].dispatchEvent(new Event('change', {bubbles:true})); }")
         bounds = page.locator("#scene").bounding_box()
         check(bounds["height"] >= 0.70 * 900 and bounds["y"] + bounds["height"] <= 900, "desktop scene fit")
-        page.locator("#play").click()
+        if page.locator("#play").get_attribute("aria-pressed") == "false":
+            page.locator("#play").click()
         metrics = page.evaluate("""() => new Promise(resolve => {
             const times=[]; let first=null, previous=null;
             const angle=()=>document.querySelector('#angle').value;
@@ -133,6 +136,7 @@ def stability(browser, url):
         check(p95 <= 50, f"{dimension}D shaded p95 {p95} ms")
     def configure_10d():
         page.locator("#reset").click()
+        page.locator("#play").click()  # Explicitly pause for the reference measurement.
         page.locator("#dimension").select_option("10")
         page.locator("#planes input").evaluate_all("(nodes) => { nodes.forEach(n => n.checked=true); nodes[0].dispatchEvent(new Event('change', {bubbles:true})); }")
         check(page.locator("#planes input:checked").count() == 45, "all 45 rotation planes")

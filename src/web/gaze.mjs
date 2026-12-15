@@ -69,6 +69,10 @@ export function validationSummary(pairs){
   const valid=errors.filter(x=>x!==null);
   return {count:errors.length,valid:valid.length,rmse:valid.length?Math.sqrt(valid.reduce((s,v)=>s+v*v,0)/valid.length):null};
 }
+export function medianFeature(observations){
+  if(!observations.length||observations.some(p=>!finitePair(p)))return null;
+  return [0,1].map(k=>{const values=observations.map(p=>p[k]).sort((a,b)=>a-b),mid=Math.floor(values.length/2);return values.length%2?values[mid]:(values[mid-1]+values[mid])/2;});
+}
 export function calibrationCoverage(valid,total){
   return Number.isInteger(valid)&&Number.isInteger(total)&&valid>=5&&total>=valid&&valid/total>=0.7;
 }
@@ -163,7 +167,7 @@ export function initGaze(){
       if(attempt>=MAX_ATTEMPTS){finish("calibration_timeout");notify("Calibration failed: insufficient fresh valid samples. Try again.");return;}
       attempt++;observations=[];slots=0;pointStart=now;notify("Insufficient tracking coverage. Retry "+attempt+"/"+MAX_ATTEMPTS+" at the same target.");return;
     }
-    const mean=[0,1].map(k=>observations.reduce((s,v)=>s+v[k],0)/valid);
+    const mean=medianFeature(observations);
     const targets=phase==="calibration"?calibrationTargets:validationTargets;
     const coverage={valid,total,attempt};
     if(phase==="calibration")pairs.push({feature:mean,target:targets[index],coverage});
@@ -260,7 +264,7 @@ export function initGaze(){
     try{
       const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
       if(token!==request){acquired.getTracks().forEach(t=>t.stop());return;}
-      stream=acquired;video.srcObject=stream;await video.play();
+      stream=acquired;video.srcObject=stream;panel.hidden=false;await video.play();
       if(token!==request)return;
       for(const t of stream.getTracks())t.addEventListener("ended",()=>{if(token===request)stop("Camera disconnected");},{once:true});
       lastFresh=performance.now();scheduleFrames(token);

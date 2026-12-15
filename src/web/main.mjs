@@ -83,7 +83,7 @@ function reset() {
   stop(); angle=25;
   ui.dimension.value="4"; ui.projection.value="perspective"; ui.speed.value="30";
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
-  ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=true;
+  ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false;
   selectDimension(4); render();
   if (ui.status.dataset.error !== "true") play();
 }
@@ -92,7 +92,7 @@ for(let n=2;n<=10;n++){
   ui.dimension.append(option);
 }
 for(let i=0;i<8;i++){const o=document.createElement("option");o.value=String(i);o.textContent=axisNames[i>>1]+" = "+(i%2?"+1":"−1");ui.cell.append(o);}
-ui.dimension.addEventListener("change",()=>{stop();angle=25;selectDimension(Number(ui.dimension.value));render()});
+ui.dimension.addEventListener("change",()=>{angle=25;last=null;selectDimension(Number(ui.dimension.value));render()});
 ui.planes.addEventListener("change",render);
 ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});
 for(const id of ["projection","yaw","pitch","zoom","colors","points","view-mode","grid","cell"])ui[id].addEventListener("input",render);
