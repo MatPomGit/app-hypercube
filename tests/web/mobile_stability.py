@@ -83,10 +83,12 @@ def test_mobile(browser, kind, url):
     page.locator("#scene").focus()
     page.keyboard.press("ArrowRight")
     check(page.locator("#yaw").input_value() == "40", "keyboard orbit")
-    page.keyboard.press("Tab")
-    check(page.locator("#dimension").evaluate("(e) => e === document.activeElement"), "tab order")
-    page.keyboard.press("Shift+Tab")
-    check(page.locator("#scene").evaluate("(e) => e === document.activeElement"), "reverse tab order")
+    for control in ("shape", "dimension"):
+        page.keyboard.press("Tab")
+        check(page.locator(f"#{control}").evaluate("(e) => e === document.activeElement"), f"tab order: {control}")
+    for control in ("shape", "scene"):
+        page.keyboard.press("Shift+Tab")
+        check(page.locator(f"#{control}").evaluate("(e) => e === document.activeElement"), f"reverse tab order: {control}")
     for name in ("LICENSE.txt", "NOTICE.txt"):
         link = page.locator(f'a[href="./{name}"]')
         check(link.count() == 1, "missing license link")
