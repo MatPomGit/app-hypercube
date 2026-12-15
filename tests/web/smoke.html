@@ -24,9 +24,13 @@ frame.addEventListener("load",async()=>{
     const selectedPlanes=()=>Array.from(el("planes").querySelectorAll("input:checked"),box=>box.parentElement.textContent).join(",");
     check(selectedPlanes()==="XY,XZ,XW","default rotation planes");
     check(el("play").getAttribute("aria-pressed")==="true","autoplay on load");
+    check(!el("grid").checked,"grid hidden on load");
     const canvas=el("scene"),capture=()=>canvas.toDataURL(),panel=d.querySelector("aside");
     const initialAngleOnLoad=el("angle").value;
     await until(()=>el("angle").value!==initialAngleOnLoad,"autoplay advances");
+    set("dimension","5","change");check(el("play").getAttribute("aria-pressed")==="true","dimension preserves playback");
+    await until(()=>el("angle").value!=="25","animation advances after dimension change");
+    set("dimension","4","change");
     el("play").click();
     const checkLayout=()=>{
       const rect=canvas.getBoundingClientRect(),initialTop=panel.scrollTop;
@@ -47,11 +51,13 @@ frame.addEventListener("load",async()=>{
     const before=capture();set("angle","110");check(before!==capture(),"rotation changes render");
     const perspective=capture();set("projection","orthographic");check(perspective!==capture(),"projection changes render");
     set("dimension","5","change");check(el("counts").textContent.includes("80 edges"),"5D topology");
+    check(el("play").getAttribute("aria-pressed")==="false","dimension preserves explicit pause");
     set("dimension","10","change");check(el("counts").textContent.includes("5120 edges"),"10D topology");
     check(el("view-mode").value==="wireframe" && el("view-mode").options.length===1,"10D mode bound");
     check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");
     check(el("status").textContent==="Ready","10D rendering");
     el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
+    check(!el("grid").checked,"reset hides grid");
     const initialAngle=el("angle").value,initialImage=capture();
     check(selectedPlanes()==="XY,XZ,XW" && el("play").getAttribute("aria-pressed")==="true","reset restores autoplay and planes");
     await until(()=>el("angle").value!==initialAngle && capture()!==initialImage,"animation does not advance");
@@ -107,7 +113,7 @@ frame.addEventListener("load",async()=>{
     own(w,"setInterval",fn=>{tick=fn;return 99;});
     own(w,"clearInterval",()=>{tick=null;});
     Object.defineProperties(video,{srcObject:{configurable:true,get:()=>currentStream,set:v=>{currentStream=v;}},readyState:{configurable:true,get:()=>currentStream?2:0},videoWidth:{configurable:true,get:()=>640},videoHeight:{configurable:true,get:()=>480},currentTime:{configurable:true,get:()=>mediaTime}});
-    own(video,"play",()=>Promise.resolve());
+    own(video,"play",()=>{check(!el("gaze-panel").hidden&&w.getComputedStyle(video).display!=="none","video renderable before playback");return Promise.resolve();});
     // Simulate a browser with a callback API that never presents hidden video.
     own(video,"requestVideoFrameCallback",()=>1);
     own(video,"cancelVideoFrameCallback",()=>{});
