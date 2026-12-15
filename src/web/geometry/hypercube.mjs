@@ -116,3 +116,14 @@ export function basePrismFaces(n,shape) {
   }
   return faces;
 }
+
+/** Conventional labels where available; descriptive labels in higher dimensions. */
+export function shapeName(n,shape) {
+  assertDimension(n);
+  switch(shape){
+    case "cube": return ({2:"Square",3:"Cube",4:"Tesseract"})[n] ?? "Hypercube";
+    case "triangle": return ({2:"Equilateral triangle",3:"Triangular prism"})[n] ?? "Triangular-base polytope";
+    case "circle": return ({2:"Disk",3:"Cylinder"})[n] ?? "Circular-base solid";
+    default: throw new RangeError("Unknown shape");
+  }
+}

@@ -78,6 +78,7 @@ frame.addEventListener("load",async()=>{
     check(el("view-mode").value==="wireframe" && el("status").textContent==="Ready","triangular 8D render");
     set("dimension","2","change");
     check(el("counts").textContent.includes("3 vertices") && el("counts").textContent.includes("3 edges"),"triangle in 2D");
+    check(el("counts").textContent.includes("2D · Equilateral triangle"),"triangle label");
     const triangle2=capture();
     set("dimension","3","change");
     check(el("counts").textContent.includes("6 vertices") && el("counts").textContent.includes("9 edges"),"triangular prism in 3D");
@@ -89,7 +90,9 @@ frame.addEventListener("load",async()=>{
     check(el("counts").textContent.includes("192 vertices") && el("counts").textContent.includes("480 edges"),"round base in 5D");
     set("dimension","3","change");
     check(el("counts").textContent.includes("48 vertices") && el("counts").textContent.includes("72 edges") && el("status").textContent==="Ready","cylinder in 3D");
+    check(el("counts").textContent.includes("3D · Cylinder"),"cylinder label");
     set("dimension","8","change");
+    check(el("counts").textContent.includes("8D · Circular-base solid"),"8D circle-based label");
     check(el("counts").textContent.includes("1536 vertices") && el("counts").textContent.includes("6144 edges") && el("status").textContent==="Ready","round base in 8D");
     check(el("play").getAttribute("aria-pressed")==="false","shape preserves pause");
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateBasePrism, basePrismFaces } from "../../src/web/geometry/hypercube.mjs";
+import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateBasePrism, basePrismFaces, shapeName } from "../../src/web/geometry/hypercube.mjs";
 import { rotate, rotatePoints, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
@@ -165,4 +165,16 @@ test("prisms have correct vertices, edges and faces in 2D–8D",()=>{
       assert.ok(cycle.every((v,i)=>edgeSet.has(key(v,cycle[(i+1)%cycle.length]))));
     }
   }
+});
+
+test("every supported shape and dimension has an accurate label",()=>{
+  assert.deepEqual([2,3,4].map(n=>shapeName(n,"cube")),["Square","Cube","Tesseract"]);
+  assert.deepEqual([2,3,4].map(n=>shapeName(n,"triangle")),["Equilateral triangle","Triangular prism","Triangular-base polytope"]);
+  assert.deepEqual([2,3,4].map(n=>shapeName(n,"circle")),["Disk","Cylinder","Circular-base solid"]);
+  for(let n=5;n<=8;n++){
+    assert.deepEqual(["cube","triangle","circle"].map(shape=>shapeName(n,shape)),
+      ["Hypercube","Triangular-base polytope","Circular-base solid"]);
+  }
+  assert.throws(()=>shapeName(9,"cube"),RangeError);
+  assert.throws(()=>shapeName(3,"unknown"),RangeError);
 });

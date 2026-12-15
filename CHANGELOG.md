@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-15: nazwa aktualnej figury wyświetla się przy wymiarze.
+
 - 2026-12-15: ograniczono wymiary do 8D i dodano podstawę kołową (24 odcinki obwodu).
 
 - 2026-12-15: dodano trójkątną podstawę i jej rozszerzenia.

@@ -1,5 +1,5 @@
 import { initGaze } from "./gaze.mjs";
-import { MAX_DIMENSION, cubicCells, generateHypercube, generateBasePrism } from "./geometry/hypercube.mjs";
+import { MAX_DIMENSION, cubicCells, generateHypercube, generateBasePrism, shapeName } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
 import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
@@ -51,7 +51,7 @@ function selectDimension(n,preserveCell=false) {
     box.checked = n === 5 ? index < 6 : i === 0 && j <= 3;
     label.append(box, axisNames[i]+axisNames[j]); ui.planes.append(label);
   }
-  ui.counts.textContent = n+"D · "+cube.vertices.length+" vertices · "+cube.edges.length+" edges";
+  ui.counts.textContent = n+"D · "+shapeName(n,shape)+" · "+cube.vertices.length+" vertices · "+cube.edges.length+" edges";
 }
 function render() {
   if (!renderer || !cube) return;
