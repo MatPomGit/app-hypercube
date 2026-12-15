@@ -60,3 +60,45 @@ export function cubicCells(n) {
 export function tesseractCells() {
   return cubicCells(4).map(({fixed:[{axis, sign}], vertices}) => ({axis, sign, vertices}));
 }
+
+/** Triangular base times one segment per extra dimension. */
+export function generateTrianglePrism(dimension) {
+  assertDimension(dimension);
+  const base=[[0,1],[-Math.sqrt(3)/2,-0.5],[Math.sqrt(3)/2,-0.5]];
+  const layers=2**(dimension-2),vertices=[],edges=[];
+  for(let k=0;k<layers;k++)for(let j=0;j<3;j++){
+    const id=3*k+j;
+    vertices.push(Float64Array.from([...base[j],...Array.from({length:dimension-2},
+      (_,axis)=>k&(1<<axis)?1:-1)]));
+    edges.push([id,3*k+(j+1)%3,dimension]);
+    for(let i=0;i<dimension-2;i++){
+      const bit=1<<i;
+      if(!(k&bit))edges.push([id,3*(k|bit)+j,i+2]);
+    }
+  }
+  return {dimension,vertices,edges,shape:"triangle"};
+}
+
+/** Triangular bases, side quads and quads between extrusion axes. */
+export function trianglePrismFaces(n) {
+  assertDimension(n);
+  const faces=[];
+  for(let k=0;k<2**(n-2);k++){
+    const a=3*k;
+    faces.push({axes:[n],vertices:[a,a+1,a+2]});
+    for(let i=0;i<n-2;i++){
+      if(k&(1<<i))continue;
+      const b=3*(k|(1<<i));
+      for(let j=0;j<3;j++){
+        const next=(j+1)%3;
+        faces.push({axes:[i+2],vertices:[a+j,a+next,b+next,b+j]});
+      }
+      for(let j=i+1;j<n-2;j++){
+        if(k&(1<<j))continue;
+        const c=3*(k|(1<<j)),d=3*(k|(1<<i)|(1<<j));
+        for(let v=0;v<3;v++)faces.push({axes:[i+2,j+2],vertices:[a+v,b+v,d+v,c+v]});
+      }
+    }
+  }
+  return faces;
+}

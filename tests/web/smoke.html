@@ -72,7 +72,21 @@ frame.addEventListener("load",async()=>{
     check(el("view-mode").value==="wireframe" && el("view-mode").options.length===1,"10D mode bound");
     check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");
     check(el("status").textContent==="Ready","10D rendering");
-    el("reset").click();check(el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
+    set("shape","triangle","change");
+    check(el("counts").textContent.includes("768 vertices") && el("counts").textContent.includes("3840 edges"),"triangular 10D wireframe");
+    check(el("view-mode").value==="wireframe" && el("status").textContent==="Ready","triangular 10D render");
+    set("dimension","2","change");
+    check(el("counts").textContent.includes("3 vertices") && el("counts").textContent.includes("3 edges"),"triangle in 2D");
+    const triangle2=capture();
+    set("dimension","3","change");
+    check(el("counts").textContent.includes("6 vertices") && el("counts").textContent.includes("9 edges"),"triangular prism in 3D");
+    check(capture()!==triangle2 && el("status").textContent==="Ready","prism rendered");
+    set("dimension","5","change");
+    check(el("counts").textContent.includes("24 vertices") && el("counts").textContent.includes("60 edges"),"triangular extension in 5D");
+    check(![...el("view-mode").options].some(o=>o.value==="cell"),"cubic-cell mode only for hypercube");
+    check(el("play").getAttribute("aria-pressed")==="false","shape preserves pause");
+
+    el("reset").click();check(el("shape").value==="cube" && el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
     check(!el("grid").checked && !el("cell-isolate").checked && el("cell-isolate-field").hidden,"reset hides grid and disables isolation");
     const initialAngle=el("angle").value,initialImage=capture();
     check(selectedPlanes()==="XY,XZ,XW" && el("play").getAttribute("aria-pressed")==="true","reset restores autoplay and planes");

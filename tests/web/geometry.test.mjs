@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cubicCells, generateHypercube, squareFaces, tesseractCells } from "../../src/web/geometry/hypercube.mjs";
+import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateTrianglePrism, trianglePrismFaces } from "../../src/web/geometry/hypercube.mjs";
 import { rotate, rotatePoints, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
@@ -141,4 +141,27 @@ test("5D has 40 distinct cubic faces with two fixed coordinates",()=>{
   }
   for(const {vertices:quad} of faces)
     assert.equal(cells.filter(c=>quad.every(i=>c.vertices.includes(i))).length,3);
+});
+
+test("triangular extensions have correct vertices, edges and faces in 2D–10D",()=>{
+  for(let n=2;n<=10;n++){
+    const k=n-2,layers=2**k,{vertices,edges}=generateTrianglePrism(n),faces=trianglePrismFaces(n);
+    assert.equal(vertices.length,3*layers);
+    assert.equal(new Set(vertices.map(v=>v.join(","))).size,vertices.length);
+    assert.equal(edges.length,3*layers*(1+k/2));
+    assert.equal(faces.filter(f=>f.vertices.length===3).length,layers);
+    assert.equal(faces.length,layers+3*layers*k/2+3*layers*k*(k-1)/8);
+    const key=(a,b)=>a<b?a+":"+b:b+":"+a;
+    const edgeSet=new Set(edges.map(([a,b])=>key(a,b)));
+    assert.equal(edgeSet.size,edges.length);
+    for(const [a,b,axis] of edges){
+      assert.ok(axis>=2&&axis<=n);
+      const distance=Math.hypot(...vertices[a].map((x,i)=>x-vertices[b][i]));
+      assert.ok(Math.abs(distance-(axis===n?Math.sqrt(3):2))<1e-12);
+    }
+    for(const {vertices:cycle} of faces){
+      assert.equal(new Set(cycle).size,cycle.length);
+      assert.ok(cycle.every((v,i)=>edgeSet.has(key(v,cycle[(i+1)%cycle.length]))));
+    }
+  }
 });

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-15: dodano trójkątną podstawę i jej rozszerzenia w 2D–10D.
+
 - 2026-12-15: dodano izolację komórki, zachowanie trybu Cell Explorer przy zmianie 4D ↔ 5D i test kontrastu renderera w obu projekcjach.
 
 - 2026-12-15: jaśniejsze ściany zwrócone ku obserwatorowi, ciemniejsze tylne; w 5D domyślnie sześć pierwszych płaszczyzn obrotu.

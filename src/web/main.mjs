@@ -1,10 +1,10 @@
 import { initGaze } from "./gaze.mjs";
-import { cubicCells, generateHypercube } from "./geometry/hypercube.mjs";
+import { cubicCells, generateHypercube, generateTrianglePrism } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
 import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
 const byId = id => document.getElementById(id);
-const ui = Object.fromEntries(["scene","dimension","projection","planes","angle","angle-value",
+const ui = Object.fromEntries(["scene","dimension","shape","projection","planes","angle","angle-value",
   "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-field","cell-isolate","cell-isolate-field","legend","view-description"].map(id=>[id,byId(id)]));
 const cache=new Map();
 const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
@@ -22,12 +22,13 @@ function stop() {
   ui.play.textContent = "Play"; ui.play.setAttribute("aria-pressed","false");
 }
 function selectDimension(n,preserveCell=false) {
-  if(!cache.has(n))cache.set(n,generateHypercube(n));
-  cube=cache.get(n);
+  const shape=ui.shape.value,key=shape+":"+n;
+  if(!cache.has(key))cache.set(key,shape==="triangle"?generateTrianglePrism(n):generateHypercube(n));
+  cube=cache.get(key);
   ui["view-mode"].replaceChildren();
   const modes=[["wireframe","Wireframe"]];
   if(n<=5)modes.push(["shaded","Shaded faces"]);
-  const cells=cubicCells(n);
+  const cells=shape==="triangle"?[]:cubicCells(n);
   if(cells.length)modes.push(["cell","Cell explorer"]);
   for(const [value,name] of modes){const o=document.createElement("option");o.value=value;o.textContent=name;ui["view-mode"].append(o);}
   ui["view-mode"].value=preserveCell&&cells.length?"cell":n<=5?"shaded":"wireframe";
@@ -39,6 +40,9 @@ function selectDimension(n,preserveCell=false) {
   }
   ui.legend.replaceChildren();
   for(let i=0;i<n;i++){const item=document.createElement("span");item.className="axis axis-"+i;item.textContent=axisNames[i];ui.legend.append(item);}
+  if(shape==="triangle"){
+    const base=document.createElement("span");base.textContent="Triangle edges";ui.legend.append(base);
+  }
   ui.planes.replaceChildren();
   for (const [index,[i,j]] of rotationPlanes(n).entries()) {
     const label = document.createElement("label");
@@ -88,7 +92,7 @@ function play() {
 }
 function reset() {
   stop(); angle=25;
-  ui.dimension.value="4"; ui.projection.value="perspective"; ui.speed.value="30";
+  ui.dimension.value="4"; ui.shape.value="cube"; ui.projection.value="perspective"; ui.speed.value="30";
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
   ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false; ui["cell-isolate"].checked=false;
   selectDimension(4); render();
@@ -99,6 +103,7 @@ for(let n=2;n<=10;n++){
   ui.dimension.append(option);
 }
 ui.dimension.addEventListener("change",()=>{angle=25;last=null;selectDimension(Number(ui.dimension.value),ui["view-mode"].value==="cell");render()});
+ui.shape.addEventListener("change",()=>{selectDimension(Number(ui.dimension.value));render()});
 ui.planes.addEventListener("change",render);
 ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});
 for(const id of ["projection","yaw","pitch","zoom","colors","points","view-mode","grid","cell","cell-isolate"])ui[id].addEventListener("input",render);
