@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { screenPoint,radiusBound,createRenderer,faceOrder } from "../../src/web/rendering/wireframe.mjs";
-import { generateHypercube,squareFaces } from "../../src/web/geometry/hypercube.mjs";
+import { screenPoint,radiusBound,createRenderer,faceOrder,coveredVertices } from "../../src/web/rendering/wireframe.mjs";
+import { cubicCells,generateHypercube,squareFaces } from "../../src/web/geometry/hypercube.mjs";
 import { project } from "../../src/web/geometry/projection.mjs";
 import { rotatePoints,rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 
@@ -12,7 +12,7 @@ test("camera center, orthogonal yaw and pitch",()=>{
   assert.ok(Math.abs(x-110)<1e-10 && Math.abs(y-50)<1e-10);
 });
 test("fixed orientation-independent radius covers unrotated projected cube",()=>{
-  for(let n=2;n<=10;n++)for(const mode of ["perspective","orthographic"]){
+  for(let n=2;n<=8;n++)for(const mode of ["perspective","orthographic"]){
     const bound=radiusBound(n,mode);
     for(const p of generateHypercube(n).vertices)
       assert.ok(Math.hypot(...project(p,mode))<=bound+1e-9);
@@ -55,4 +55,70 @@ test("4D and 5D rotations retain a safe fit and finite ordered faces",()=>{
       });
     }
   }
+});
+
+test("projected facing distinguishes opposite faces regardless of winding",()=>{
+  const slab=z=>[[-1,-1,z],[1,-1,z],[1,1,z],[-1,1,z]];
+  const points=[...slab(-1),...slab(1)];
+  const faces=[{vertices:[0,1,2,3]},{vertices:[4,5,6,7]}];
+  const facing=(fs,ps,center=[0,0,0])=>faceOrder(fs,ps,center).map(f=>f.facing);
+  assert.deepEqual(facing(faces,points),[-1,1]);
+  assert.deepEqual(facing(faces.map(f=>({vertices:[...f.vertices].reverse()})),points),[-1,1]);
+  assert.deepEqual(facing(faces,points,[0,0,1]),[-1,0]);
+  const rotated=points.map(([x,y,z])=>[-x,y,-z]);
+  assert.equal(faceOrder(faces,rotated,[0,0,0])[0].face,faces[1]);
+  assert.deepEqual(facing(faces,rotated),[-1,1]);
+});
+
+test("Canvas paints brighter front faces and isolates only the 12 selected edges", t=>{
+  const fills=[],strokes=[],pointStyles=[];
+  const noop=()=>{};
+  const ctx={setTransform:noop,fillRect(x,y,w,h){if(w===3&&h===3)pointStyles.push(this.fillStyle);},beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,
+    fill(){fills.push({rgb:Number(this.fillStyle.match(/\d+/)[0]),alpha:this.globalAlpha});},
+    stroke(path){strokes.push(path.lines);}};
+  const before=Object.fromEntries(["window","Path2D"].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  t.after(()=>{for(const [key,descriptor] of Object.entries(before)){
+    if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
+  }});
+  globalThis.window={devicePixelRatio:1};
+  globalThis.Path2D=class {
+    lines=0;
+    moveTo(){}
+    lineTo(){this.lines++;}
+  };
+  const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({width:800,height:500})};
+  const renderer=createRenderer(canvas),cube=generateHypercube(5);
+  const cells=cubicCells(5);
+  const cell=cells.findIndex(c=>c.fixed.every(f=>f.axis>=3&&f.sign===1));
+  assert.ok(cell>=0);
+  for(const mode of ["orthographic","perspective"]){
+    for(const angle of [0,Math.PI]){
+      const rotations=[{i:0,j:2,angle}];
+      const options={mode,yaw:0,pitch:0,zoom:1,view:"cell",cell,colors:false,points:true};
+      fills.length=0;strokes.length=0;pointStyles.length=0;
+      renderer.draw(cube,rotations,options);
+      assert.deepEqual(pointStyles,[...Array(4).fill("#778599"),...Array(4).fill("#e5eaf0")]);
+      assert.equal(fills.length,2);
+      assert.ok(fills[1].rgb>fills[0].rgb && fills[1].alpha>fills[0].alpha);
+      assert.deepEqual(strokes,[68,12]);
+      const allFaces=squareFaces(5).filter(f=>f.vertices.every(v=>cells[cell].vertices.includes(v)));
+      const points=rotatePoints(cube.vertices,rotations,5).map(p=>project(p,mode));
+      const center=[0,0,0];
+      assert.equal(faceOrder(allFaces,points,center).at(-1).face.vertices[0]&4,angle===0?4:0);
+      strokes.length=0;
+      renderer.draw(cube,rotations,{...options,isolateCell:true});
+      assert.deepEqual(strokes,[12]);
+    }
+  }
+});
+
+test("vertex occlusion interpolates sloping face depth and skips coplanar or incident points",()=>{
+  const points=[[0,0,0],[2,0,2],[2,2,2],[0,2,0],
+    [0.25,1,0.5],[1.75,1,1.5],[1,1,1],[2.5,1,0],[1,1,2],[1,1,-1]];
+  const faces=[{vertices:[0,1,2,3]}],indices=points.map((_,i)=>i);
+  assert.deepEqual([...coveredVertices(points,faceOrder(faces,points),indices)],
+    [0,0,0,0,0,1,0,0,0,1]);
+  const reversed=[{vertices:[3,2,1,0]}];
+  assert.deepEqual([...coveredVertices(points,faceOrder(reversed,points),[5])],
+    [0,0,0,0,0,1,0,0,0,0]);
 });

@@ -73,8 +73,8 @@ def test_mobile(browser, kind, url):
         until(lambda: page.locator("aside").evaluate("e => e.scrollTop") > 10, "vertical controls scroll")
         check(page.evaluate("scrollY") == 0 and page.locator("#scene").bounding_box() == scene_before, "fixed scene during touch scroll")
         cdp.detach()
-    page.locator("#dimension").select_option("10")
-    check("5120 edges" in page.locator("#counts").inner_text(), "10D topology")
+    page.locator("#dimension").select_option("8")
+    check("1024 edges" in page.locator("#counts").inner_text(), "8D topology")
     check(page.locator("#play").get_attribute("aria-pressed") == "true", "dimension preserves playback")
     page.locator("#reset").tap()
     check(page.locator("#play").get_attribute("aria-pressed") == "true", "reset autoplay")
@@ -83,10 +83,12 @@ def test_mobile(browser, kind, url):
     page.locator("#scene").focus()
     page.keyboard.press("ArrowRight")
     check(page.locator("#yaw").input_value() == "40", "keyboard orbit")
-    page.keyboard.press("Tab")
-    check(page.locator("#dimension").evaluate("(e) => e === document.activeElement"), "tab order")
-    page.keyboard.press("Shift+Tab")
-    check(page.locator("#scene").evaluate("(e) => e === document.activeElement"), "reverse tab order")
+    for control in ("shape", "dimension"):
+        page.keyboard.press("Tab")
+        check(page.locator(f"#{control}").evaluate("(e) => e === document.activeElement"), f"tab order: {control}")
+    for control in ("shape", "scene"):
+        page.keyboard.press("Shift+Tab")
+        check(page.locator(f"#{control}").evaluate("(e) => e === document.activeElement"), f"reverse tab order: {control}")
     for name in ("LICENSE.txt", "NOTICE.txt"):
         link = page.locator(f'a[href="./{name}"]')
         check(link.count() == 1, "missing license link")
@@ -103,7 +105,7 @@ def stability(browser, url):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     ready(page)
-    # Exercise the actual shaded renderer at both dimensions, not only 10D wireframe.
+    # Exercise the actual shaded renderer at both dimensions, not only 8D wireframe.
     for dimension in ("4", "5"):
         page.locator("#dimension").select_option(dimension)
         check(page.locator("#view-mode").input_value() == "shaded", "shaded mode")
@@ -134,18 +136,20 @@ def stability(browser, url):
         p95 = times[int(0.95 * (len(times)-1))]
         print(json.dumps({"dimension":dimension,"shaded":True,"frames":len(times),"p95_ms":p95}))
         check(p95 <= 50, f"{dimension}D shaded p95 {p95} ms")
-    def configure_10d():
+    def configure_8d():
         page.locator("#reset").click()
         page.locator("#play").click()  # Explicitly pause for the reference measurement.
-        page.locator("#dimension").select_option("10")
+        page.locator("#dimension").select_option("8")
+        page.locator("#shape").select_option("circle")
+        check("6144 edges" in page.locator("#counts").inner_text(), "8D round-base topology")
         page.locator("#planes input").evaluate_all("(nodes) => { nodes.forEach(n => n.checked=true); nodes[0].dispatchEvent(new Event('change', {bubbles:true})); }")
-        check(page.locator("#planes input:checked").count() == 45, "all 45 rotation planes")
+        check(page.locator("#planes input:checked").count() == 28, "all 28 rotation planes")
         check(page.locator("#angle").input_value() == "25", "initial angle")
         check(page.locator("#play").get_attribute("aria-pressed") == "false", "paused reference state")
         ready(page)
 
     cdp = page.context.new_cdp_session(page)
-    configure_10d()
+    configure_8d()
     cdp.send("HeapProfiler.collectGarbage")
     heap_before = cdp.send("Runtime.getHeapUsage")["usedSize"]
     page.locator("#play").click()
@@ -177,19 +181,19 @@ def stability(browser, url):
     p95 = sorted(frames)[int(0.95 * (len(frames)-1))]
     print(json.dumps({"duration_s":60, "frames":len(frames), "median_ms":statistics.median(frames),
                       "p95_ms":p95, "heap_before_bytes":heap_before, "samples":samples}))
-    check(p95 <= 50, f"10D p95 {p95} ms")
+    check(p95 <= 50, f"8D p95 {p95} ms")
     for _ in range(20):
-        configure_10d()
+        configure_8d()
         page.locator("#play").click()
         until(lambda: page.locator('#angle').input_value() != '25', 'animation did not advance')
         check(page.locator("#play").get_attribute("aria-pressed") == "true", "cycle playback")
         page.locator("#reset").click()
         check(page.locator("#dimension").input_value() == "4", "reset dimension")
         check(page.locator("#play").get_attribute("aria-pressed") == "true", "reset autoplay")
-    configure_10d()
+    configure_8d()
     cdp.send("HeapProfiler.collectGarbage")
     heap_after = cdp.send("Runtime.getHeapUsage")["usedSize"]
-    print(json.dumps({"heap_after_bytes":heap_after,"delta_bytes":heap_after-heap_before,"cycles":20,"reference":"paused 10D,45 planes,25 degrees"}))
+    print(json.dumps({"heap_after_bytes":heap_after,"delta_bytes":heap_after-heap_before,"cycles":20,"reference":"paused 8D,28 planes,25 degrees"}))
     check(heap_after - heap_before <= 8 * 1024**2, 'retained JS heap grew > 8 MiB')
     check(not errors, errors)
     page.close()

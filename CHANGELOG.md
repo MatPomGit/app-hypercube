@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- 2026-12-15: przyciemniono wierzchołki zasłonięte przez ściany w rzucie.
+
+- 2026-12-15: dodano rodzinę kul z przekrojami 3D oraz eksplorację komórek o pełnej podstawie trójkątnej i kołowej.
+
+- 2026-12-15: nazwa aktualnej figury wyświetla się przy wymiarze.
+
+- 2026-12-15: ograniczono wymiary do 8D i dodano podstawę kołową (24 odcinki obwodu).
+
+- 2026-12-15: dodano trójkątną podstawę i jej rozszerzenia.
+
+- 2026-12-15: dodano izolację komórki, zachowanie trybu Cell Explorer przy zmianie 4D ↔ 5D i test kontrastu renderera w obu projekcjach.
+
+- 2026-12-15: jaśniejsze ściany zwrócone ku obserwatorowi, ciemniejsze tylne; w 5D domyślnie sześć pierwszych płaszczyzn obrotu.
+
+- 2026-12-15: Cell Explorer obsługuje 40 sześciennych komórek 3D w 5D. Wybór ośmiu komórek w 4D pozostaje bez zmian.
+
 - 2026-12-15: domyślnie ukryta siatka XY, zachowanie stanu animacji przy zmianie wymiaru, renderowalny niewidoczny element video i odporna mediana próbek kalibracji. Dokładność fizyczna NOT_RUN.
 
 - 2026-12-13: poprawiono detekcję małych źrenic (również przy ciemnym artefakcie brzegowym), stabilność wyboru oka przed kalibracją oraz fallback zegara wideo przy braku pierwszego callbacku. Zachowano progi kalibracji, walidację i lokalność danych; fizyczna dokładność NOT_RUN.

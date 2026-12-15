@@ -9,7 +9,7 @@
   <script type="module" src="./bootstrap.mjs"></script>
 </head>
 <body>
-  <header><h1>Hypercube Explorer</h1><p>Explore geometry in 2–10 dimensions</p></header>
+  <header><h1>Hypercube Explorer</h1><p>Explore geometry in 2–8 dimensions</p></header>
   <main>
     <section class="view" aria-label="Geometry visualization">
       <div class="scene-shell"><canvas id="scene" tabindex="0" aria-label="Geometry projection. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas><canvas id="gaze-overlay" hidden aria-hidden="true"></canvas></div>
@@ -20,9 +20,11 @@
       <p id="status" role="status">Starting geometry. If this message persists, reload using a current browser.</p>
     </section>
     <aside aria-label="Explorer controls" inert>
+      <div class="field"><label for="shape">Shape</label><select id="shape"><option value="cube">Hypercube</option><option value="triangle">Triangular base</option><option value="circle">Circular base</option><option value="ball">Ball family</option></select></div>
       <div class="field"><label for="dimension">Dimension</label><select id="dimension"></select></div>
       <div class="field"><label for="view-mode">Visualization</label><select id="view-mode"></select></div>
-      <div class="field" id="cell-field" hidden><label for="cell">Cell (fixed original coordinate)</label><select id="cell"></select></div>
+      <div class="field" id="cell-field" hidden><label id="cell-label" for="cell">Cell (fixed original coordinates)</label><select id="cell"></select></div>
+      <label class="toggle" id="cell-isolate-field" hidden><input id="cell-isolate" type="checkbox"> Show only selected cell</label>
       <label class="toggle"><input id="grid" type="checkbox"> Projected XY reference grid</label>
       <div class="field"><label for="projection">nD projection</label><select id="projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></div>
       <p class="note">Projection drops or perspectively reduces extra axes; for 2D and 3D both modes coincide. Edges can overlap. Selected planes share one angle and are applied in displayed order.</p>
