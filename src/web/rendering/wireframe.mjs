@@ -1,6 +1,6 @@
 import { defaultProjectionDistance, project } from "../geometry/projection.mjs";
 import { rotatePoints } from "../geometry/rotation.mjs";
-import { cubicCells, squareFaces, trianglePrismFaces } from "../geometry/hypercube.mjs";
+import { cubicCells, squareFaces, basePrismFaces } from "../geometry/hypercube.mjs";
 
 export const axisNames=["X","Y","Z","W","V","U","T","S","R","Q"];
 const palette=["#7dd3fc","#c4b5fd","#5eead4","#fbbf24","#f9a8d4","#a3e635","#fb923c","#93c5fd","#e9d5ff","#fca5a5"];
@@ -64,7 +64,7 @@ export function createRenderer(canvas){
     if(options.grid)reference(ctx,toScreen,cube.dimension,bound);
     const shaded=options.view==="shaded"&&cube.dimension<=5;
     let selected=null;
-    if(options.view==="cell"&&cube.shape!=="triangle"){
+    if(options.view==="cell"&&!cube.shape){
       cells??=cubicCells(cube.dimension);
       if(cells.length){
         const cell=cells[options.cell??0];
@@ -74,7 +74,7 @@ export function createRenderer(canvas){
     }
     const cellMode=selected!==null;
     if(shaded||cellMode){
-      faces??=cube.shape==="triangle"?trianglePrismFaces(cube.dimension):squareFaces(cube.dimension);
+      faces??=cube.shape?basePrismFaces(cube.dimension,cube.shape):squareFaces(cube.dimension);
       const visible=selected?faces.filter(f=>f.vertices.every(v=>selected.has(v))):faces;
       const center=selected?[0,1,2].map(axis=>
         [...selected].reduce((sum,id)=>sum+points[id][axis],0)/selected.size):toScreen([0,0,0]);
@@ -90,7 +90,7 @@ export function createRenderer(canvas){
       }
     }
     ctx.lineWidth=cube.dimension<=6?1.4:0.75;
-    const paths=Array.from({length:options.colors?cube.dimension+(cube.shape==="triangle"?1:0):1},()=>new Path2D()),muted=new Path2D();
+    const paths=Array.from({length:options.colors?cube.dimension+(cube.shape?1:0):1},()=>new Path2D()),muted=new Path2D();
     for(const [a,b,edgeAxis] of cube.edges){
       const outside=selected&&!(selected.has(a)&&selected.has(b));
       if(outside&&options.isolateCell)continue;

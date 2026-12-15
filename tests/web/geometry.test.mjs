@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateTrianglePrism, trianglePrismFaces } from "../../src/web/geometry/hypercube.mjs";
+import { cubicCells, generateHypercube, squareFaces, tesseractCells, generateBasePrism, basePrismFaces } from "../../src/web/geometry/hypercube.mjs";
 import { rotate, rotatePoints, rotationPlanes } from "../../src/web/geometry/rotation.mjs";
 import { project, defaultProjectionDistance } from "../../src/web/geometry/projection.mjs";
 
@@ -11,7 +11,7 @@ const nearPoint = (a, b) => {
 };
 const length = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
-for (let n = 2; n <= 10; n++) {
+for (let n = 2; n <= 8; n++) {
   test(`G01: ${n}D topology`, () => {
     const { vertices, edges, dimension } = generateHypercube(n);
     assert.equal(dimension, n);
@@ -87,7 +87,7 @@ test("P01: exact reference projections", () => {
   nearPoint(project([1, 2, 3, 4, 5], "orthographic"), [1, 2, 3]);
 });
 test("G02/P01: invalid input and singular projection fail explicitly", () => {
-  for (const n of [1, 11, 2.5, NaN, Infinity]) assert.throws(() => generateHypercube(n), RangeError);
+  for (const n of [1, 9, 10, 2.5, NaN, Infinity]) assert.throws(() => generateHypercube(n), RangeError);
   for (const r of [{ i: 0, j: 0, angle: 1 }, { i: -1, j: 1, angle: 1 },
     { i: 0, j: 2, angle: 1 }, { i: 0, j: 1, angle: NaN }]) {
     assert.throws(() => rotate([1, 2], [r]), RangeError);
@@ -100,14 +100,14 @@ test("G02/P01: invalid input and singular projection fail explicitly", () => {
 });
 
 test("batch rotation preserves scalar contract and input",()=>{
-  for(let n=2;n<=10;n++){
+  for(let n=2;n<=8;n++){
     const {vertices}=generateHypercube(n),rotations=rotationPlanes(n).map(([i,j],k)=>({i,j,angle:k*0.19})),original=vertices.map(p=>Array.from(p));
     assert.deepEqual(rotatePoints(vertices,rotations,n),vertices.map(p=>rotate(p,rotations)));
     assert.deepEqual(vertices.map(p=>Array.from(p)),original);
   }
   assert.throws(()=>rotatePoints([[1,2]],[],3),RangeError);
 });
-for(let n=2;n<=10;n++)test(n+"D square faces",()=>{
+for(let n=2;n<=8;n++)test(n+"D square faces",()=>{
   const faces=squareFaces(n),keys=new Set();
   assert.equal(faces.length,n*(n-1)/2*2**(n-2));
   for(const {vertices,axes} of faces){
@@ -143,21 +143,22 @@ test("5D has 40 distinct cubic faces with two fixed coordinates",()=>{
     assert.equal(cells.filter(c=>quad.every(i=>c.vertices.includes(i))).length,3);
 });
 
-test("triangular extensions have correct vertices, edges and faces in 2D–10D",()=>{
-  for(let n=2;n<=10;n++){
-    const k=n-2,layers=2**k,{vertices,edges}=generateTrianglePrism(n),faces=trianglePrismFaces(n);
-    assert.equal(vertices.length,3*layers);
+test("prisms have correct vertices, edges and faces in 2D–8D",()=>{
+  for(const [shape,sides] of [["triangle",3],["circle",24]])for(let n=2;n<=8;n++){
+    const k=n-2,layers=2**k,{vertices,edges}=generateBasePrism(n,shape),faces=basePrismFaces(n,shape);
+    assert.ok(vertices.every(v=>Math.abs(Math.hypot(v[0],v[1])-1)<1e-12));
+    assert.equal(vertices.length,sides*layers);
     assert.equal(new Set(vertices.map(v=>v.join(","))).size,vertices.length);
-    assert.equal(edges.length,3*layers*(1+k/2));
-    assert.equal(faces.filter(f=>f.vertices.length===3).length,layers);
-    assert.equal(faces.length,layers+3*layers*k/2+3*layers*k*(k-1)/8);
+    assert.equal(edges.length,sides*layers*(1+k/2));
+    assert.equal(faces.filter(f=>f.vertices.length===sides).length,layers);
+    assert.equal(faces.length,layers+sides*layers*k/2+sides*layers*k*(k-1)/8);
     const key=(a,b)=>a<b?a+":"+b:b+":"+a;
     const edgeSet=new Set(edges.map(([a,b])=>key(a,b)));
     assert.equal(edgeSet.size,edges.length);
     for(const [a,b,axis] of edges){
       assert.ok(axis>=2&&axis<=n);
       const distance=Math.hypot(...vertices[a].map((x,i)=>x-vertices[b][i]));
-      assert.ok(Math.abs(distance-(axis===n?Math.sqrt(3):2))<1e-12);
+      assert.ok(Math.abs(distance-(axis===n?2*Math.sin(Math.PI/sides):2))<1e-12);
     }
     for(const {vertices:cycle} of faces){
       assert.equal(new Set(cycle).size,cycle.length);

@@ -12,7 +12,7 @@ test("camera center, orthogonal yaw and pitch",()=>{
   assert.ok(Math.abs(x-110)<1e-10 && Math.abs(y-50)<1e-10);
 });
 test("fixed orientation-independent radius covers unrotated projected cube",()=>{
-  for(let n=2;n<=10;n++)for(const mode of ["perspective","orthographic"]){
+  for(let n=2;n<=8;n++)for(const mode of ["perspective","orthographic"]){
     const bound=radiusBound(n,mode);
     for(const p of generateHypercube(n).vertices)
       assert.ok(Math.hypot(...project(p,mode))<=bound+1e-9);

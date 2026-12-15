@@ -2,11 +2,11 @@
 
 **Kandydat 0.2.1 | Wspólna kwalifikacja wizualizacji, prototypu wzroku i publikacji | Autor: Mateusz Pomianek.**
 
-Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–10D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, Cell Explorer (8 sześcianów w 4D i 40 w 5D) oraz opcjonalny eksperymentalny prototyp wzroku z automatycznym kadrowaniem twarzy i obszarów oczu; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
+Aplikacja przeglądarkowa do eksploracji geometrii wielowymiarowej. Hipersześciany 2D–8D, rotacje w płaszczyznach współrzędnych, projekcje ortogonalne/perspektywiczne, kamera 3D, animacja, kolorowanie krawędzi i kontrola punktów. Canvas 2D: tryb szkieletowy i cieniowane ściany do 5D, Cell Explorer (8 sześcianów w 4D i 40 w 5D) oraz opcjonalny eksperymentalny prototyp wzroku z automatycznym kadrowaniem twarzy i obszarów oczu; natywne moduły ES bez pakietów npm. [ADR](docs/adr/0004-native-wireframe.md) opisuje zmianę technologii.
 
 Domyślnie Explorer uruchamia animację 4D w płaszczyznach XY, XZ i XW. Po przejściu do 5D zaznacza XY, XZ, XW, XV, YZ i YW. Reset wraca do domyślnego 4D i ukrywa siatkę XY. W Cell Explorer opcja Show only selected cell ukrywa pozostałe krawędzie. Przełączanie 4D ↔ 5D pozostawia tryb Cell Explorer aktywny. Zmiana wymiaru zachowuje aktywną animację lub ręcznie wybraną pauzę. Duża wizualizacja z kompaktowym opisem pozostaje w całości widoczna; przewija się wyłącznie panel sterowania (po prawej, na wąskim ekranie poniżej obrazu).
 
-W menu **Shape** wybierz **Triangular base** dla trójkąta w 2D i jego kolejnych rozszerzeń w 3D–10D. Cieniowanie działa do 5D; Cell Explorer nadal dotyczy hipersześcianu.
+W menu **Shape** wybierz **Triangular base** dla trójkąta w 2D i jego kolejnych rozszerzeń w 3D–8D. Wybierz **Circular base** dla koła w 2D i walca w 3D. Koło ma 24 odcinki obwodu; kolejne rozszerzenia sięgają 8D. Cieniowanie działa do 5D; Cell Explorer nadal dotyczy hipersześcianu.
 
 ## Uruchomienie lokalne
 Przygotowanie pakietu wymaga Python 3.12 i PyYAML (w izolowanym venv; wersja w requirements-ci.txt). Przy kolejnym buildzie użyj czystego katalogu wyjściowego. Dla testów zainstaluj requirements-ci.txt w venv; do hostowanego Explorera wystarcza przeglądarka.

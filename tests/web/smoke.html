@@ -68,13 +68,14 @@ frame.addEventListener("load",async()=>{
     check(el("view-mode").value==="cell" && el("cell").options.length===8 && el("cell").value==="0","preserve Cell Explorer into 4D");
     set("dimension","5","change");
     check(el("view-mode").value==="cell" && el("cell").options.length===40 && el("cell-isolate").checked,"preserve Cell Explorer into 5D");
-    set("dimension","10","change");check(el("counts").textContent.includes("5120 edges"),"10D topology");
-    check(el("view-mode").value==="wireframe" && el("view-mode").options.length===1,"10D mode bound");
-    check(el("planes").querySelectorAll("input").length===45,"10D rotation controls");
-    check(el("status").textContent==="Ready","10D rendering");
+    check([...el("dimension").options].at(-1).value==="8","8D maximum");
+    set("dimension","8","change");check(el("counts").textContent.includes("1024 edges"),"8D topology");
+    check(el("view-mode").value==="wireframe" && el("view-mode").options.length===1,"8D mode bound");
+    check(el("planes").querySelectorAll("input").length===28,"8D rotation controls");
+    check(el("status").textContent==="Ready","8D rendering");
     set("shape","triangle","change");
-    check(el("counts").textContent.includes("768 vertices") && el("counts").textContent.includes("3840 edges"),"triangular 10D wireframe");
-    check(el("view-mode").value==="wireframe" && el("status").textContent==="Ready","triangular 10D render");
+    check(el("counts").textContent.includes("192 vertices") && el("counts").textContent.includes("768 edges"),"triangular 8D wireframe");
+    check(el("view-mode").value==="wireframe" && el("status").textContent==="Ready","triangular 8D render");
     set("dimension","2","change");
     check(el("counts").textContent.includes("3 vertices") && el("counts").textContent.includes("3 edges"),"triangle in 2D");
     const triangle2=capture();
@@ -84,6 +85,12 @@ frame.addEventListener("load",async()=>{
     set("dimension","5","change");
     check(el("counts").textContent.includes("24 vertices") && el("counts").textContent.includes("60 edges"),"triangular extension in 5D");
     check(![...el("view-mode").options].some(o=>o.value==="cell"),"cubic-cell mode only for hypercube");
+    set("shape","circle","change");
+    check(el("counts").textContent.includes("192 vertices") && el("counts").textContent.includes("480 edges"),"round base in 5D");
+    set("dimension","3","change");
+    check(el("counts").textContent.includes("48 vertices") && el("counts").textContent.includes("72 edges") && el("status").textContent==="Ready","cylinder in 3D");
+    set("dimension","8","change");
+    check(el("counts").textContent.includes("1536 vertices") && el("counts").textContent.includes("6144 edges") && el("status").textContent==="Ready","round base in 8D");
     check(el("play").getAttribute("aria-pressed")==="false","shape preserves pause");
 
     el("reset").click();check(el("shape").value==="cube" && el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");

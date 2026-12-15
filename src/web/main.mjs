@@ -1,5 +1,5 @@
 import { initGaze } from "./gaze.mjs";
-import { cubicCells, generateHypercube, generateTrianglePrism } from "./geometry/hypercube.mjs";
+import { MAX_DIMENSION, cubicCells, generateHypercube, generateBasePrism } from "./geometry/hypercube.mjs";
 import { rotationPlanes } from "./geometry/rotation.mjs";
 import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
@@ -23,12 +23,12 @@ function stop() {
 }
 function selectDimension(n,preserveCell=false) {
   const shape=ui.shape.value,key=shape+":"+n;
-  if(!cache.has(key))cache.set(key,shape==="triangle"?generateTrianglePrism(n):generateHypercube(n));
+  if(!cache.has(key))cache.set(key,shape==="cube"?generateHypercube(n):generateBasePrism(n,shape));
   cube=cache.get(key);
   ui["view-mode"].replaceChildren();
   const modes=[["wireframe","Wireframe"]];
   if(n<=5)modes.push(["shaded","Shaded faces"]);
-  const cells=shape==="triangle"?[]:cubicCells(n);
+  const cells=shape==="cube"?cubicCells(n):[];
   if(cells.length)modes.push(["cell","Cell explorer"]);
   for(const [value,name] of modes){const o=document.createElement("option");o.value=value;o.textContent=name;ui["view-mode"].append(o);}
   ui["view-mode"].value=preserveCell&&cells.length?"cell":n<=5?"shaded":"wireframe";
@@ -40,8 +40,8 @@ function selectDimension(n,preserveCell=false) {
   }
   ui.legend.replaceChildren();
   for(let i=0;i<n;i++){const item=document.createElement("span");item.className="axis axis-"+i;item.textContent=axisNames[i];ui.legend.append(item);}
-  if(shape==="triangle"){
-    const base=document.createElement("span");base.textContent="Triangle edges";ui.legend.append(base);
+  if(shape!=="cube"){
+    const base=document.createElement("span");base.textContent=shape==="circle"?"Circle edges":"Triangle edges";ui.legend.append(base);
   }
   ui.planes.replaceChildren();
   for (const [index,[i,j]] of rotationPlanes(n).entries()) {
@@ -98,7 +98,7 @@ function reset() {
   selectDimension(4); render();
   if (ui.status.dataset.error !== "true") play();
 }
-for(let n=2;n<=10;n++){
+for(let n=2;n<=MAX_DIMENSION;n++){
   const option=document.createElement("option");option.value=String(n);option.textContent=n+"D";
   ui.dimension.append(option);
 }

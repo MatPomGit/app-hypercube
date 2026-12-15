@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-- 2026-12-15: dodano trójkątną podstawę i jej rozszerzenia w 2D–10D.
+- 2026-12-15: ograniczono wymiary do 8D i dodano podstawę kołową (24 odcinki obwodu).
+
+- 2026-12-15: dodano trójkątną podstawę i jej rozszerzenia.
 
 - 2026-12-15: dodano izolację komórki, zachowanie trybu Cell Explorer przy zmianie 4D ↔ 5D i test kontrastu renderera w obu projekcjach.
 

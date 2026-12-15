@@ -1,8 +1,10 @@
 /** Pure n-dimensional geometry. Coordinates remain in Float64. */
 
+export const MAX_DIMENSION = 8;
+
 export function assertDimension(n) {
-  if (!Number.isInteger(n) || n < 2 || n > 10) {
-    throw new RangeError("Dimension must be an integer from 2 to 10");
+  if (!Number.isInteger(n) || n < 2 || n > MAX_DIMENSION) {
+    throw new RangeError(`Dimension must be an integer from 2 to ${MAX_DIMENSION}`);
   }
 }
 
@@ -61,42 +63,54 @@ export function tesseractCells() {
   return cubicCells(4).map(({fixed:[{axis, sign}], vertices}) => ({axis, sign, vertices}));
 }
 
-/** Triangular base times one segment per extra dimension. */
-export function generateTrianglePrism(dimension) {
-  assertDimension(dimension);
-  const base=[[0,1],[-Math.sqrt(3)/2,-0.5],[Math.sqrt(3)/2,-0.5]];
-  const layers=2**(dimension-2),vertices=[],edges=[];
-  for(let k=0;k<layers;k++)for(let j=0;j<3;j++){
-    const id=3*k+j;
-    vertices.push(Float64Array.from([...base[j],...Array.from({length:dimension-2},
-      (_,axis)=>k&(1<<axis)?1:-1)]));
-    edges.push([id,3*k+(j+1)%3,dimension]);
-    for(let i=0;i<dimension-2;i++){
-      const bit=1<<i;
-      if(!(k&bit))edges.push([id,3*(k|bit)+j,i+2]);
-    }
-  }
-  return {dimension,vertices,edges,shape:"triangle"};
+const prismBases=Object.freeze({
+  triangle:[[0,1],[-Math.sqrt(3)/2,-0.5],[Math.sqrt(3)/2,-0.5]],
+  circle:Array.from({length:24},(_,i)=>{
+    const angle=Math.PI/2+2*Math.PI*i/24;
+    return [Math.cos(angle),Math.sin(angle)];
+  })
+});
+function prismBase(shape){
+  if(!Object.hasOwn(prismBases,shape))throw new RangeError("Unknown prism base");
+  return prismBases[shape];
 }
 
-/** Triangular bases, side quads and quads between extrusion axes. */
-export function trianglePrismFaces(n) {
+/** Polygonal base times one segment per extra dimension. */
+export function generateBasePrism(dimension,shape) {
+  assertDimension(dimension);
+  const base=prismBase(shape),sides=base.length;
+  const layers=2**(dimension-2),vertices=[],edges=[];
+  for(let k=0;k<layers;k++)for(let j=0;j<sides;j++){
+    const id=sides*k+j;
+    vertices.push(Float64Array.from([...base[j],...Array.from({length:dimension-2},
+      (_,axis)=>k&(1<<axis)?1:-1)]));
+    edges.push([id,sides*k+(j+1)%sides,dimension]);
+    for(let i=0;i<dimension-2;i++){
+      const bit=1<<i;
+      if(!(k&bit))edges.push([id,sides*(k|bit)+j,i+2]);
+    }
+  }
+  return {dimension,vertices,edges,shape};
+}
+
+/** Polygonal bases, side quads and quads between extrusion axes. */
+export function basePrismFaces(n,shape) {
   assertDimension(n);
-  const faces=[];
+  const faces=[],sides=prismBase(shape).length;
   for(let k=0;k<2**(n-2);k++){
-    const a=3*k;
-    faces.push({axes:[n],vertices:[a,a+1,a+2]});
+    const a=sides*k;
+    faces.push({axes:[n],vertices:Array.from({length:sides},(_,i)=>a+i)});
     for(let i=0;i<n-2;i++){
       if(k&(1<<i))continue;
-      const b=3*(k|(1<<i));
-      for(let j=0;j<3;j++){
-        const next=(j+1)%3;
+      const b=sides*(k|(1<<i));
+      for(let j=0;j<sides;j++){
+        const next=(j+1)%sides;
         faces.push({axes:[i+2],vertices:[a+j,a+next,b+next,b+j]});
       }
       for(let j=i+1;j<n-2;j++){
         if(k&(1<<j))continue;
-        const c=3*(k|(1<<j)),d=3*(k|(1<<i)|(1<<j));
-        for(let v=0;v<3;v++)faces.push({axes:[i+2,j+2],vertices:[a+v,b+v,d+v,c+v]});
+        const c=sides*(k|(1<<j)),d=sides*(k|(1<<i)|(1<<j));
+        for(let v=0;v<sides;v++)faces.push({axes:[i+2,j+2],vertices:[a+v,b+v,d+v,c+v]});
       }
     }
   }
