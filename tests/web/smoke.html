@@ -37,6 +37,10 @@ frame.addEventListener("load",async()=>{
       const rect=canvas.getBoundingClientRect(),initialTop=panel.scrollTop;
       check(rect.width>0 && rect.height>100 && rect.top>=0 && rect.bottom<=w.innerHeight+1,"canvas fully visible");
       check(d.documentElement.scrollHeight<=w.innerHeight+1,"page does not scroll");
+      const title=d.querySelector("h1"),label=title.getBoundingClientRect();
+      check(rect.top<=24 && title.textContent==="Hypercube Explorer" && !d.body.textContent.includes("Explore geometry in 2–8 dimensions"),"compact top layout");
+      check(label.top>=rect.top && label.left>=rect.left && label.right<=rect.right && label.bottom<=rect.bottom,"title overlays scene");
+      check(d.elementFromPoint(label.left+label.width/2,label.top+label.height/2)===canvas,"title does not intercept scene input");
       panel.scrollTop=panel.scrollHeight;
       check(panel.scrollTop>0 && canvas.getBoundingClientRect().top===rect.top && canvas.getBoundingClientRect().height===rect.height,"only controls scroll");
       panel.scrollTop=initialTop;
