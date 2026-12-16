@@ -159,3 +159,15 @@ test("opaque faces hide rear edges and vertices but preserve exposed and coplana
   assert.equal(s.depth[5*12+5],-Infinity);
   assert.deepEqual(sample(5,5),[0,0,0,0]);
 });
+
+test("edge along the viewing axis uses the nearer endpoint regardless of order",()=>{
+  const front=[230,80,40],face=[100,110,120];
+  for(const reversed of [false,true]){
+    const s=new DepthSurface(8,8);
+    s.triangle([0,0,5],[8,0,5],[0,8,5],face);
+    const endpoints=[[2.5,2.5,0],[2.5,2.5,10]];
+    s.segment(...(reversed?endpoints.reverse():endpoints),front,.75,.01);
+    const index=4*(2*8+2);
+    assert.deepEqual(Array.from(s.pixels.slice(index,index+4)),[...front,255]);
+  }
+});
