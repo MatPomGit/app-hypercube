@@ -9,10 +9,9 @@
   <script type="module" src="./bootstrap.mjs"></script>
 </head>
 <body>
-  <header><h1>Hypercube Explorer</h1><p>Explore geometry in 2–8 dimensions</p></header>
   <main>
     <section class="view" aria-label="Geometry visualization">
-      <div class="scene-shell"><canvas id="scene" tabindex="0" aria-label="Geometry projection. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas><canvas id="gaze-overlay" hidden aria-hidden="true"></canvas></div>
+      <div class="scene-shell"><h1 class="scene-title">Hypercube Explorer</h1><canvas id="scene" tabindex="0" aria-label="Geometry projection. Arrow keys rotate the camera; plus and minus zoom." aria-describedby="hint counts">Canvas is required to view the geometry.</canvas><canvas id="gaze-overlay" hidden aria-hidden="true"></canvas></div>
       <p id="counts" class="counts" aria-live="polite"></p>
       <p id="view-description" class="note"></p>
       <div id="legend" aria-label="Edge axis colors" class="axis-legend"></div>
@@ -54,7 +53,7 @@
       <p class="note">Explorer is educational software. Participant studies and validated measurements are outside this version.</p>
     </aside>
   </main>
-  <footer><p>Version 0.3.0 · <a href="./LICENSE.txt">Apache-2.0</a> · <a href="./NOTICE.txt">Attribution</a></p></footer>
+  <footer><p>Version 0.3.1 · <a href="./LICENSE.txt">Apache-2.0</a> · <a href="./NOTICE.txt">Attribution</a></p></footer>
   <noscript>Enable JavaScript to run the explorer.</noscript>
 </body>
 </html>

@@ -1,5 +1,9 @@
 # Historia zmian
 
+## [0.3.1] (kandydat)
+
+- 2026-12-16: powiększono obszar wizualizacji, przeniesiono tytuł na płótno i usunięto podtytuł. Dodano regresję układu.
+
 ## [0.3.0] (kandydat, jeszcze niewdrożony)
 
 - 2026-12-16: ujednolicono numer wersji źródeł i interfejsu oraz zaktualizowano instrukcję wdrożenia.

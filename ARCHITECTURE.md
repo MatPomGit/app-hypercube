@@ -1,6 +1,6 @@
 # Hypercube Explorer: architektura
 
-**Projekt 1.3.1 | 2026-12-16.** Kandydat Explorer 0.3.0 rozwija MVP; Mental Rotation Lab pozostaje planowany. [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1).
+**Projekt 1.3.2 | 2026-12-16.** Kandydat Explorer 0.3.1 rozwija MVP; Mental Rotation Lab pozostaje planowany. [Issue #1](https://github.com/MatPomGit/app-hypercube/issues/1).
 
 Przeglądarka pobiera statyczne HTML, CSS i natywne ES modules. Brak backendu, kont i telemetrii w MVP; brak zewnętrznych zależności runtime. Obliczenia i interakcja lokalne. Projekt badawczy przypina wydanie lub SHA. Dane uczestników poza MVP i repozytorium.
 
