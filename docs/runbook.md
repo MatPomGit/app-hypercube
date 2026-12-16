@@ -1,6 +1,6 @@
 # Runbook
 
-**Stan zweryfikowany 16.12.2026:** [CI kandydata `30b5ee4`](https://github.com/MatPomGit/app-hypercube/actions/runs/49678832701) zaliczyło Chrome, Firefox, mobilny Chromium i WebKit oraz przygotowanie pakietu Pages. [Ostatnie potwierdzone wdrożenie](https://github.com/MatPomGit/app-hypercube/actions/runs/49629238916) opublikowało `0cceed64`. Publiczny HTML odpowiadał tej rewizji, więc zmiany z PR #15 nie były jeszcze dostępne na stronie. Ten przebieg CI dotyczył jeszcze numeru `0.2.1`. Nowy kandydat `0.3.0` wymaga własnego zielonego CI na aktualnym `main`.
+**Stan zweryfikowany 16.12.2026:** [CI kandydata `30b5ee4`](https://github.com/MatPomGit/app-hypercube/actions/runs/49678832701) zaliczyło Chrome, Firefox, mobilny Chromium i WebKit oraz przygotowanie pakietu Pages. [Ostatnie potwierdzone wdrożenie](https://github.com/MatPomGit/app-hypercube/actions/runs/49629238916) opublikowało `0cceed64`. Publiczny HTML odpowiadał tej rewizji, więc zmiany z PR #15 nie były jeszcze dostępne na stronie. Ten przebieg CI dotyczył jeszcze numeru `0.2.1`. Kandydat `0.3.1` wymaga własnego zielonego CI na aktualnym `main`. W smoke sprawdź położenie sceny przy górnym marginesie, tytuł na płótnie i niezależne przewijanie panelu.
 
 ## Lokalny Explorer
 ```sh
