@@ -17,7 +17,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory build/site
 Otwórz http://127.0.0.1:8000/ w przeglądarce. Nie wymaga instalacji aplikacji. Moduły potrzebują HTTP(S), nie file://. Zatrzymanie: Ctrl+C. Pakiet produkcyjny Pages powstaje w build/site; preview dokumentacji pozostaje osobne. Zgoda na publikację jest odrębna.
 
 ## Publikacja
-Po scaleniu i PASS CI na main właściciel wybiera Actions → Explorer Pages → Run workflow (main), bez parametrów. Bez konfigurowania dodatkowych reguł i bez dodatkowych zatwierdzeń; [runbook](docs/runbook.md). Produkcja 0.1.0 do czasu udanego deploy.
+Otwórz [publiczny Hypercube Explorer](https://matpomgit.github.io/app-hypercube/). Scalenie PR nie aktualizuje strony. Po zaliczeniu CI aktualnego `main` właściciel uruchamia [Explorer Pages](https://github.com/MatPomGit/app-hypercube/actions/workflows/pages.yml) dla `main`, bez parametrów. [Runbook](docs/runbook.md#publikacja) opisuje weryfikację wdrożenia. Numer w stopce nie wystarcza do rozróżnienia dwóch kompilacji tej samej wersji.
 
 ## Testy
 ```sh
