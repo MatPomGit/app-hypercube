@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { screenPoint,radiusBound,createRenderer,faceOrder,coveredVertices } from "../../src/web/rendering/wireframe.mjs";
+import { screenPoint,radiusBound,createRenderer,faceOrder,coveredVertices,DepthSurface } from "../../src/web/rendering/wireframe.mjs";
 import { cubicCells,generateHypercube,squareFaces } from "../../src/web/geometry/hypercube.mjs";
 import { project } from "../../src/web/geometry/projection.mjs";
 import { rotatePoints,rotationPlanes } from "../../src/web/geometry/rotation.mjs";
@@ -94,7 +94,7 @@ test("Canvas paints brighter front faces and isolates only the 12 selected edges
   for(const mode of ["orthographic","perspective"]){
     for(const angle of [0,Math.PI]){
       const rotations=[{i:0,j:2,angle}];
-      const options={mode,yaw:0,pitch:0,zoom:1,view:"cell",cell,colors:false,points:true};
+      const options={mode,yaw:0,pitch:0,zoom:1,view:"cell",cell,colors:false,points:true,occlusion:false};
       fills.length=0;strokes.length=0;pointStyles.length=0;
       renderer.draw(cube,rotations,options);
       assert.deepEqual(pointStyles,[...Array(4).fill("#778599"),...Array(4).fill("#e5eaf0")]);
@@ -121,4 +121,41 @@ test("vertex occlusion interpolates sloping face depth and skips coplanar or inc
   const reversed=[{vertices:[3,2,1,0]}];
   assert.deepEqual([...coveredVertices(points,faceOrder(reversed,points),[5])],
     [0,0,0,0,0,1,0,0,0,0]);
+});
+
+test("depth buffer resolves intersecting surfaces independently of draw order",()=>{
+  const front=[230,80,40],back=[50,150,210],sample=(s,x,y)=>Array.from(s.pixels.slice(4*(y*s.width+x),4*(y*s.width+x)+4));
+  const flat=[[0,0,2],[8,0,2],[0,8,2]],slope=[[0,0,0],[8,0,8],[0,8,0]];
+  for(const reversed of [false,true]){
+    const s=new DepthSurface(8,8);
+    if(reversed){s.triangle(...slope,back);s.triangle(...flat,front);}
+    else{s.triangle(...flat,front);s.triangle(...slope,back);}
+    assert.deepEqual(sample(s,0,1),[...front,255]);
+    assert.deepEqual(sample(s,4,1),[...back,255]);
+    assert.deepEqual(sample(s,7,7),[0,0,0,0]);
+  }
+});
+
+test("opaque faces hide rear edges and vertices but preserve exposed and coplanar portions",()=>{
+  const s=new DepthSurface(12,12),face=[100,110,120],edge=[240,250,255],point=[255,100,100];
+  const sample=(x,y)=>Array.from(s.pixels.slice(4*(y*s.width+x),4*(y*s.width+x)+4));
+  s.triangle([3,3,5],[9,3,5],[9,9,5],face,0);
+  s.triangle([3,3,5],[9,9,5],[3,9,5],face,0);
+  s.segment([0,5.5,0],[12,5.5,0],edge,.75,.01);
+  assert.deepEqual(sample(1,5),[...edge,255]);
+  assert.deepEqual(sample(5,5),[...face,255]);
+  assert.deepEqual(sample(10,5),[...edge,255]);
+  s.segment([3,6.5,5],[9,6.5,5],edge,.75,.01);
+  assert.deepEqual(sample(5,6),[...edge,255]);
+  s.point([5.5,4.5,0],point,.6,.01);
+  assert.deepEqual(sample(5,4),[...face,255]);
+  s.segment([3,7.5,4.9],[9,7.5,4.9],edge,.75,.5,new Set([1]));
+  assert.deepEqual(sample(5,7),[...face,255],"unrelated rear edge is hidden even within stroke bias");
+  s.point([5.5,4.5,4.9],point,.6,.5,new Set([1]));
+  assert.deepEqual(sample(5,4),[...face,255],"unrelated rear point is hidden even within stroke bias");
+  s.point([5.5,4.5,6],point,.6,.01);
+  assert.deepEqual(sample(5,4),[...point,255]);
+  s.clear();
+  assert.equal(s.depth[5*12+5],-Infinity);
+  assert.deepEqual(sample(5,5),[0,0,0,0]);
 });
