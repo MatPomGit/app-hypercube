@@ -1,6 +1,6 @@
 # Runbook
 
-Status: 0.2.1 na main po PR #9. CI PR 48561917396 PASS; CI main 48592089222 FAIL: Firefox rozpoczął ładowanie po około 24 s przy limicie 25 s. Poprawka limitu oczekuje CI. Publikacja NOT_RUN; ostatni potwierdzony deploy 0.1.0.
+**Stan zweryfikowany 16.12.2026:** [CI kandydata `30b5ee4`](https://github.com/MatPomGit/app-hypercube/actions/runs/49678832701) zaliczyło Chrome, Firefox, mobilny Chromium i WebKit oraz przygotowanie pakietu Pages. [Ostatnie potwierdzone wdrożenie](https://github.com/MatPomGit/app-hypercube/actions/runs/49629238916) opublikowało `0cceed64`. Publiczny HTML odpowiadał tej rewizji, więc zmiany z PR #15 nie były jeszcze dostępne na stronie. Ten przebieg CI dotyczył jeszcze numeru `0.2.1`. Nowy kandydat `0.3.0` wymaga własnego zielonego CI na aktualnym `main`.
 
 ## Lokalny Explorer
 ```sh
@@ -39,7 +39,7 @@ Brak zbierania danych w MVP. Po implementacji Lab błąd zapisu zatrzymuje pomia
 
 Workflow automatycznie wybiera najnowszy push CI, weryfikuje oba joby, identyczność odbudowanego archiwum, manifest i digest, następnie atestuje pakiet i publikuje przez GitHub Pages. W przypadku FAIL, nieukończonego CI, zmiany main lub wygasłego artefaktu zatrzymuje się z komunikatem. W razie wygaśnięcia ponownie uruchom Template quality na aktualnym main.
 
-Po udanym deploy sprawdź HTTPS, MIME .mjs, licencje i działanie aplikacji. Zachowaj artefakt i atestację. Rollback: przywróć poprzednie źródła zweryfikowanym PR i opublikuj ponownie albo wycofaj witrynę. Pierwsze wdrożenie 0.1.0: run 48423991484; publiczny runtime niepotwierdzony. Run 48547624177 jest historycznym nieudanym wdrożeniem; przyczyna usunięta w nowej polityce, nie ponawiać starego przebiegu.
+Po wdrożeniu porównaj `pages_build_version` z docelowym SHA. Sprawdź HTTPS, typ MIME modułów `.mjs` i linki do licencji. W działającej aplikacji wybierz **Shape**, sprawdź **Triangular base**, **Circular base** i **Ball family**, a w **Hypercube** wybierz 5D i sprawdź, czy **Cell Explorer** udostępnia 40 komórek. Zachowaj link do przebiegu, identyfikator artefaktu i atestację. W razie regresji przywróć poprzednie źródła zweryfikowanym PR-em i opublikuj ponownie albo wycofaj witrynę.
 
 Decyzja właściciela 2026-12-10: żadnych dodatkowych bramek administracyjnych dla Pages. Nie wymagaj konfigurowania rulesetów, ochrony main ani reviewerów środowiska. Zachowaj rzeczywiste ograniczenia GitHub i ochronę danych. Niezależne przeglądy techniczne są odrębne od kliknięcia publikacji.
 
