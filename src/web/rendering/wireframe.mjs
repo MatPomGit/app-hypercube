@@ -109,7 +109,7 @@ export class DepthSurface {
   }
   segment(a,b,color,radius,bias,incidents=null){
     const dx=b[0]-a[0],dy=b[1]-a[1],length2=dx*dx+dy*dy;
-    if(length2<1e-12){this.point(a,color,radius,bias,incidents);return;}
+    if(length2<1e-12){this.point(a[2]>=b[2]?a:b,color,radius,bias,incidents);return;}
     // Scan along the dominant axis; only test pixels close to the segment.
     const horizontal=Math.abs(dx)>=Math.abs(dy),major=horizontal?0:1,minor=1-major;
     const majorSize=horizontal?this.width:this.height,minorSize=horizontal?this.height:this.width;
