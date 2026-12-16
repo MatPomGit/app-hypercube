@@ -1,5 +1,9 @@
 # Historia zmian
 
+## [0.4.0] (kandydat)
+
+- 2026-12-16: dodano domyślną okluzję z buforem głębokości dla ścian, krawędzi i wierzchołków oraz opcjonalny tryb przezroczysty. Poprawiono kontrast powierzchni i dodano regresję renderowania.
+
 ## [0.3.1] (kandydat)
 
 - 2026-12-16: powiększono obszar wizualizacji, przeniesiono tytuł na płótno i usunięto podtytuł. Dodano regresję układu.
