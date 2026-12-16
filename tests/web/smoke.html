@@ -41,6 +41,7 @@ frame.addEventListener("load",async()=>{
       check(rect.top<=24 && title.textContent==="Hypercube Explorer" && !d.body.textContent.includes("Explore geometry in 2–8 dimensions"),"compact top layout");
       check(label.top>=rect.top && label.left>=rect.left && label.right<=rect.right && label.bottom<=rect.bottom,"title overlays scene");
       check(d.elementFromPoint(label.left+label.width/2,label.top+label.height/2)===canvas,"title does not intercept scene input");
+      check(Number(w.getComputedStyle(el("gaze-overlay")).zIndex)>Number(w.getComputedStyle(title).zIndex),"gaze calibration draws above title");
       panel.scrollTop=panel.scrollHeight;
       check(panel.scrollTop>0 && canvas.getBoundingClientRect().top===rect.top && canvas.getBoundingClientRect().height===rect.height,"only controls scroll");
       panel.scrollTop=initialTop;
