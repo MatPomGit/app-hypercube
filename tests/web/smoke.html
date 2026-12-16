@@ -50,7 +50,12 @@ frame.addEventListener("load",async()=>{
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
     check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
     check(el("view-mode").value==="shaded","default shaded");
-    const shaded=capture();set("view-mode","wireframe");check(shaded!==capture(),"shading visible");
+    const occlusion=el("occlusion");
+    check(occlusion.getAttribute("aria-pressed")==="true"&&!occlusion.disabled,"occlusion enabled by default");
+    const opaque=capture();occlusion.click();
+    check(occlusion.getAttribute("aria-pressed")==="false"&&capture()!==opaque,"occlusion disables opaque shading");
+    occlusion.click();check(occlusion.getAttribute("aria-pressed")==="true"&&capture()===opaque,"occlusion restored");
+    const shaded=capture();set("view-mode","wireframe");check(shaded!==capture()&&occlusion.disabled,"wireframe has no surfaces to occlude");
     set("view-mode","cell");check(!el("cell-field").hidden,"cell controls visible");
     const cell=capture();set("cell","7");check(cell!==capture(),"cell selection changes render");
     set("view-mode","shaded");const grid=capture();el("grid").click();check(grid!==capture(),"reference grid toggle");el("grid").click();
@@ -112,7 +117,8 @@ frame.addEventListener("load",async()=>{
     check(el("counts").textContent.includes("3D · Ball") && el("status").textContent==="Ready","3D ball mesh");
     check(el("play").getAttribute("aria-pressed")==="false","shape preserves pause");
 
-    el("reset").click();check(el("shape").value==="cube" && el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
+    occlusion.click();
+    el("reset").click();check(occlusion.getAttribute("aria-pressed")==="true","reset enables occlusion");check(el("shape").value==="cube" && el("dimension").value==="4" && el("angle").value==="25" && el("projection").value==="perspective","reset");
     check(!el("grid").checked && !el("cell-isolate").checked && el("cell-isolate-field").hidden,"reset hides grid and disables isolation");
     const initialAngle=el("angle").value,initialImage=capture();
     check(selectedPlanes()==="XY,XZ,XW" && el("play").getAttribute("aria-pressed")==="true","reset restores autoplay and planes");

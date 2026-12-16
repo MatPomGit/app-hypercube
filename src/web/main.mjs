@@ -5,7 +5,7 @@ import { createRenderer, axisNames } from "./rendering/wireframe.mjs";
 
 const byId = id => document.getElementById(id);
 const ui = Object.fromEntries(["scene","dimension","shape","projection","planes","angle","angle-value",
-  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","grid","cell","cell-label","cell-field","cell-isolate","cell-isolate-field","legend","view-description"].map(id=>[id,byId(id)]));
+  "speed","play","reset","yaw","pitch","zoom","colors","points","counts","status","view-mode","occlusion","grid","cell","cell-label","cell-field","cell-isolate","cell-isolate-field","legend","view-description"].map(id=>[id,byId(id)]));
 const cache=new Map(), sections=new Map();
 let cells=[];
 const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
@@ -64,10 +64,14 @@ function render() {
   const view=ui["view-mode"].value;
   ui["cell-field"].hidden=view!=="cell";
   const section=view==="cell"&&cube.shape==="ball";
+  const occlusion=ui.occlusion.getAttribute("aria-pressed")==="true";
+  ui.occlusion.disabled=view==="wireframe";
+  const occlusionLabel="Occlusion: "+(occlusion?"on":"off");
+  if(ui.occlusion.textContent!==occlusionLabel)ui.occlusion.textContent=occlusionLabel;
   ui["cell-isolate-field"].hidden=view!=="cell"||section;
   const label=section?"Central section (free axes)":"Cell (fixed original coordinates)";
   if(ui["cell-label"].textContent!==label)ui["cell-label"].textContent=label;
-  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?"Faces toward the viewer are brighter; rear-facing faces are dimmer.":section?"Central 3D section of the ball.":view==="cell"?"Selected 3D cell.":cube.shape==="ball"?"Sampled coordinate circles on the boundary.":"Edge structure.");
+  const description=cube.dimension+"D geometry → "+(cube.dimension===2?"2D embedding":"3D projection")+" → 2D screen. "+(view==="shaded"?(occlusion?"Opaque surfaces hide geometry behind them.":"Transparent surfaces show geometry behind them."):section?"Central 3D section of the ball.":view==="cell"?"Selected 3D cell.":cube.shape==="ball"?"Sampled coordinate circles on the boundary.":"Edge structure.");
   if(ui["view-description"].textContent!==description)ui["view-description"].textContent=description;
   ui.legend.hidden=!ui.colors.checked;
   ui.angle.value = String(Math.round(angle));
@@ -81,7 +85,7 @@ function render() {
     }
     renderer.draw(model,rotations,{
       mode:ui.projection.value,yaw:Number(ui.yaw.value),pitch:Number(ui.pitch.value),
-      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view:section?"shaded":view,section,grid:ui.grid.checked,cell:Number(ui.cell.value),isolateCell:ui["cell-isolate"].checked
+      zoom:Number(ui.zoom.value),colors:ui.colors.checked,points:ui.points.checked,view:section?"shaded":view,section,occlusion,grid:ui.grid.checked,cell:Number(ui.cell.value),isolateCell:ui["cell-isolate"].checked
     });
     status("Ready");
   } catch (error) {
@@ -106,7 +110,7 @@ function reset() {
   stop(); angle=25;
   ui.dimension.value="4"; ui.shape.value="cube"; ui.projection.value="perspective"; ui.speed.value="30";
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
-  ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false; ui["cell-isolate"].checked=false;
+  ui.occlusion.setAttribute("aria-pressed","true"); ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false; ui["cell-isolate"].checked=false;
   selectDimension(4); render();
   if (ui.status.dataset.error !== "true") play();
 }
@@ -119,6 +123,7 @@ ui.shape.addEventListener("change",()=>{selectDimension(Number(ui.dimension.valu
 ui.planes.addEventListener("change",render);
 ui.angle.addEventListener("input",()=>{stop();angle=Number(ui.angle.value);render()});
 for(const id of ["projection","yaw","pitch","zoom","colors","points","view-mode","grid","cell","cell-isolate"])ui[id].addEventListener("input",render);
+ui.occlusion.addEventListener("click",()=>{ui.occlusion.setAttribute("aria-pressed",String(ui.occlusion.getAttribute("aria-pressed")!=="true"));render();});
 ui.play.addEventListener("click",()=>playing?stop():play());
 ui.reset.addEventListener("click",reset);
 function orbit(dx,dy) {

@@ -64,6 +64,76 @@ export function coveredVertices(points,ordered,indices,depthEpsilon=1e-6){
   }
   return covered;
 }
+/** Software depth buffer for projected 3D geometry. Larger z is nearer. */
+export class DepthSurface {
+  constructor(width,height,pixels=new Uint8ClampedArray(width*height*4)){
+    this.width=width;this.height=height;this.pixels=pixels;
+    this.depth=new Float32Array(width*height);
+    this.owner=new Int32Array(width*height);
+    this.clear();
+  }
+  clear(){this.depth.fill(-Infinity);this.owner.fill(-1);this.pixels.fill(0);}
+  paint(index,z,color,bias=0,owner=-1,incidents=null){
+    // Only the edge or vertex's own face may receive a stroke-depth bias.
+    const tolerance=incidents?.has(this.owner[index])?bias:1e-4;
+    if(z+tolerance<this.depth[index])return;
+    if(z>=this.depth[index]){this.depth[index]=z;this.owner[index]=owner;}
+    const k=4*index;
+    this.pixels[k]=color[0];this.pixels[k+1]=color[1];this.pixels[k+2]=color[2];this.pixels[k+3]=255;
+  }
+  triangle(a,b,c,color,owner=-1){
+    const ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1];
+    const det=ux*vy-uy*vx;
+    if(Math.abs(det)<1e-8)return;
+    const top=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])-.5));
+    const bottom=Math.min(this.height-1,Math.floor(Math.max(a[1],b[1],c[1])-.5));
+    const du=vy/det,dv=-uy/det,uz=b[2]-a[2],vz=c[2]-a[2],dz=du*uz+dv*vz;
+    const boundaries=[[a,b],[b,c],[c,a]].filter(([p,q])=>p[1]!==q[1]).map(([p,q])=>({
+      low:Math.min(p[1],q[1]),high:Math.max(p[1],q[1]),x:p[0],y:p[1],
+      slope:(q[0]-p[0])/(q[1]-p[1])
+    }));
+    for(let y=top;y<=bottom;y++){
+      const row=y+.5;
+      let min=Infinity,max=-Infinity;
+      for(const edge of boundaries){
+        if(row<edge.low||row>edge.high)continue;
+        const x=edge.x+(row-edge.y)*edge.slope;
+        if(x<min)min=x;if(x>max)max=x;
+      }
+      const left=Math.max(0,Math.ceil(min-.5-1e-7)),right=Math.min(this.width-1,Math.floor(max-.5+1e-7));
+      const dx=left+.5-a[0],dy=row-a[1];
+      let z=a[2]+((dx*vy-dy*vx)/det)*uz+((ux*dy-uy*dx)/det)*vz;
+      for(let x=left,index=y*this.width+left;x<=right;x++,index++,z+=dz)
+        this.paint(index,z,color,0,owner);
+    }
+  }
+  segment(a,b,color,radius,bias,incidents=null){
+    const dx=b[0]-a[0],dy=b[1]-a[1],length2=dx*dx+dy*dy;
+    if(length2<1e-12){this.point(a[2]>=b[2]?a:b,color,radius,bias,incidents);return;}
+    // Scan along the dominant axis; only test pixels close to the segment.
+    const horizontal=Math.abs(dx)>=Math.abs(dy),major=horizontal?0:1,minor=1-major;
+    const majorSize=horizontal?this.width:this.height,minorSize=horizontal?this.height:this.width;
+    const start=Math.max(0,Math.ceil(Math.min(a[major],b[major])-radius-.5));
+    const end=Math.min(majorSize-1,Math.floor(Math.max(a[major],b[major])+radius-.5));
+    for(let m=start;m<=end;m++){
+      const t=Math.max(0,Math.min(1,(m+.5-a[major])/(b[major]-a[major])));
+      const mid=a[minor]+t*(b[minor]-a[minor]),reach=radius*Math.SQRT2;
+      const lo=Math.max(0,Math.ceil(mid-reach-.5)),hi=Math.min(minorSize-1,Math.floor(mid+reach-.5));
+      for(let n=lo;n<=hi;n++){
+        const x=horizontal?m:n,y=horizontal?n:m;
+        const s=Math.max(0,Math.min(1,((x+.5-a[0])*dx+(y+.5-a[1])*dy)/length2));
+        if((x+.5-a[0]-s*dx)**2+(y+.5-a[1]-s*dy)**2<=radius*radius)
+          this.paint(y*this.width+x,a[2]+s*(b[2]-a[2]),color,bias,-1,incidents);
+      }
+    }
+  }
+  point([x,y,z],color,radius,bias,incidents=null){
+    for(let iy=Math.max(0,Math.ceil(y-radius-.5));iy<=Math.min(this.height-1,Math.floor(y+radius-.5));iy++)
+      for(let ix=Math.max(0,Math.ceil(x-radius-.5));ix<=Math.min(this.width-1,Math.floor(x+radius-.5));ix++)
+        this.paint(iy*this.width+ix,z,color,bias,-1,incidents);
+  }
+}
+
 function segment(path,a,b){path.moveTo(a[0],a[1]);path.lineTo(b[0],b[1]);}
 function reference(ctx,toScreen,n,bound){
   const extent=Math.max(1,bound)*0.85;
@@ -77,6 +147,50 @@ export function createRenderer(canvas){
   const ctx=canvas.getContext("2d",{alpha:false});
   if(!ctx)throw new Error("Canvas 2D is unavailable in this browser.");
   let cachedCube=null,faces=null,cells=null,cellIndex=null,selected=null,selectedFaces=null;
+  let rasterCanvas=null,rasterContext=null,surface=null,image=null;
+  function depthDraw(cube,points,ordered,chosen,options,width,height,pw,ph,scale,bound){
+    // Bound the work on high-DPI displays while retaining a per-pixel depth test.
+    const resolution=Math.min(1,Math.sqrt(1000000/(pw*ph)));
+    const rw=Math.max(1,Math.round(pw*resolution)),rh=Math.max(1,Math.round(ph*resolution));
+    if(!rasterCanvas){rasterCanvas=canvas.ownerDocument.createElement("canvas");rasterContext=rasterCanvas.getContext("2d");}
+    if(!rasterContext)throw new Error("Depth canvas is unavailable.");
+    if(!surface||surface.width!==rw||surface.height!==rh){
+      rasterCanvas.width=rw;rasterCanvas.height=rh;
+      image=rasterContext.createImageData(rw,rh);
+      surface=new DepthSurface(rw,rh,image.data);
+    }else surface.clear();
+    const sx=rw/width,sy=rh/height,pixelScale=Math.min(sx,sy);
+    const projected=points.map(([x,y,z])=>[x*sx,y*sy,z]);
+    const incidence=points.map(()=>new Set());
+    // The full depth test resolves intersecting faces regardless of painter order.
+    for(let i=ordered.length-1;i>=0;i--){
+      const {face,depth,light,facing}=ordered[i];
+      const near=Math.max(0,Math.min(1,.5+depth/(2*scale*bound)));
+      const tone=.35+.38*light+.17*near+.10*facing;
+      const base=options.colors&&face.axes[0]<cube.dimension?facePalette[face.axes[0]]:neutralFace;
+      const color=base.map(c=>Math.round(c*tone)),ids=face.vertices;
+      for(const id of ids)incidence[id].add(i);
+      for(let j=1;j<ids.length-1;j++)surface.triangle(projected[ids[0]],projected[ids[j]],projected[ids[j+1]],color,i);
+    }
+    const edgeColor=rgb("#cbd5e1"),mutedColor=rgb("#64748b"),pointColor=rgb("#e5eaf0");
+    const lineRadius=Math.max(.65,(cube.dimension<=6?.7:.375)*pixelScale);
+    // Small screen-depth bias keeps coplanar edge strokes visible over their faces.
+    const bias=.5/pixelScale;
+    for(const [a,b,edgeAxis] of cube.edges){
+      const outside=chosen&&!(chosen.has(a)&&chosen.has(b));
+      if(outside&&options.isolateCell)continue;
+      const axis=options.colors?(edgeAxis??Math.log2(a^b)):0;
+      const color=outside?mutedColor:options.colors&&axis<cube.dimension?facePalette[axis]:edgeColor;
+      const incidents=new Set([...incidence[a]].filter(i=>incidence[b].has(i)));
+      surface.segment(projected[a],projected[b],color,lineRadius,bias,incidents);
+    }
+    if(options.points){
+      const indices=chosen??points.keys(),radius=Math.max(.65,(cube.dimension<=6?1.5:.75)*pixelScale);
+      for(const i of indices)surface.point(projected[i],pointColor,radius,bias,incidence[i]);
+    }
+    rasterContext.putImageData(image,0,0);
+    ctx.drawImage(rasterCanvas,0,0,width,height);
+  }
   function draw(cube,rotations,options){
     if(cachedCube!==cube){cachedCube=cube;faces=null;cells=null;cellIndex=null;selected=null;selectedFaces=null;}
     const rect=canvas.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
@@ -110,6 +224,10 @@ export function createRenderer(canvas){
       const center=chosen?[0,1,2].map(axis=>
         [...selected].reduce((sum,id)=>sum+points[id][axis],0)/selected.size):toScreen([0,0,0]);
       ordered=faceOrder(visible,points,center);
+      if(options.occlusion!==false&&ordered.length){
+        depthDraw(cube,points,ordered,chosen,options,width,height,pw,ph,scale,bound);
+        return;
+      }
       for(const {face,p,depth,light,facing} of ordered){
         // Fixed depth reference prevents brightness pumping during rotation.
         const near=Math.max(0,Math.min(1,0.5+depth/(2*scale*bound)));

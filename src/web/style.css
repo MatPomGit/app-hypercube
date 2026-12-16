@@ -46,3 +46,5 @@ footer{font-size:.85rem;color:#b1bfce}footer p{margin:0}footer a{color:#9edbff}a
 
 /* Keep video renderable for frame callbacks without displaying it. */
 #gaze-video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+#occlusion{width:100%;margin-bottom:.85rem}#occlusion[aria-pressed="true"]{border-color:#7dd3fc;background:#233e50}#occlusion:disabled{opacity:.55;cursor:default}
