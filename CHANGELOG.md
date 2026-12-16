@@ -1,6 +1,8 @@
 # Historia zmian
 
-## [Unreleased]
+## [0.3.0] (kandydat, jeszcze niewdrożony)
+
+- 2026-12-16: ujednolicono numer wersji źródeł i interfejsu oraz zaktualizowano instrukcję wdrożenia.
 
 - 2026-12-15: przyciemniono wierzchołki zasłonięte przez ściany w rzucie.
 
