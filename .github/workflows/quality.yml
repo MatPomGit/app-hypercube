@@ -92,7 +92,7 @@ jobs:
     name: Acquire MediaPipe candidate inventory
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout exact PR head
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -111,6 +111,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
       - name: Test isolated MediaPipe inference
         run: python scripts/test_mediapipe_runtime.py "$RUNNER_TEMP/mediapipe-runtime"
+      - name: Build isolated integrated application
+        run: python scripts/build_mediapipe_candidate.py "$RUNNER_TEMP/mediapipe-candidate" "$RUNNER_TEMP/mediapipe-app"
+      - name: Test integrated application and calibration
+        run: python scripts/test_mediapipe_candidate.py "$RUNNER_TEMP/mediapipe-app"
       - name: Upload candidate for independent review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
