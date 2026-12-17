@@ -1,7 +1,7 @@
 // GPU rasterization of projected geometry; transparent faces retain painter order.
 export function createGeometryRenderer(document){
  const canvas=document.createElement("canvas");
- const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
+ const gl=canvas.getContext("webgl2",{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false});
  if(!gl)return null;
  const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(log||"Geometry shader compilation failed");}return s;};
  const vs=compile(gl.VERTEX_SHADER,`#version 300 es
@@ -59,6 +59,9 @@ export function createGeometryRenderer(document){
  const pixel=gl.getUniformLocation(post,"pixel");let tw=0,th=0;
  return {draw({width,height,pw,ph,range,faces,edges,points,occlusion,pointSize}){
  if(gl.isContextLost())return null;
+ // Bound fragment and compositing work on high-DPI displays. The caller composites synchronously.
+ const resolution=Math.min(1,Math.sqrt(250000/(pw*ph)));
+ pw=Math.max(1,Math.floor(pw*resolution));ph=Math.max(1,Math.floor(ph*resolution));
  if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
  if(tw!==pw||th!==ph){gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,pw,ph,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,pw,ph);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return null;tw=pw;th=ph;}
