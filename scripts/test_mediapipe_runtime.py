@@ -26,7 +26,7 @@ def main():
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             result = page.evaluate("""async () => {
-                const worker = new Worker('./worker.mjs', {type:'module'});
+                const worker = new Worker('./worker.mjs');
                 function request(data, transfer=[]) {
                     return new Promise((resolve,reject)=>{
                         const timer=setTimeout(()=>reject(new Error('Worker timeout')),60000);
