@@ -96,6 +96,13 @@ const PROFILE_KEY="hypercube.gaze.profile.v1";
 export function validProfile(p){
   return p?.version===1&&["left","right","both"].includes(p.eye_mode)&&typeof p.layout==="string"&&typeof p.frameSize==="string"&&Array.isArray(p.model)&&p.model.length===2&&p.model.every(row=>Array.isArray(row)&&row.length===3&&row.every(Number.isFinite));
 }
+function localStorageSafe(){try{return globalThis.localStorage;}catch{return null;}}
+export function readProfile(storage){
+  try{const p=JSON.parse(storage.getItem(PROFILE_KEY));return validProfile(p)?p:null;}catch{return null;}
+}
+export function writeProfile(storage,p){
+  try{if(p===null)storage.removeItem(PROFILE_KEY);else{if(!validProfile(p))return false;storage.setItem(PROFILE_KEY,JSON.stringify(p));}return true;}catch{return false;}
+}
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
@@ -109,8 +116,8 @@ export function initGaze(){
   if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
   let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,lastFaceSeen=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
   let profile=null,reusing=false;
-  try{const p=JSON.parse(localStorage.getItem(PROFILE_KEY));if(validProfile(p))profile=p;}catch{}
-  function storeProfile(p){profile=p;try{if(p)localStorage.setItem(PROFILE_KEY,JSON.stringify(p));else localStorage.removeItem(PROFILE_KEY);}catch{}}
+  profile=readProfile(localStorageSafe());
+  function storeProfile(p){profile=p;return writeProfile(localStorageSafe(),p); }
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
@@ -173,7 +180,7 @@ export function initGaze(){
     if(elapsed<TARGET_MS)return;
     const valid=observations.length,total=slots;
     if(!calibrationCoverage(valid,total)){
-      if(attempt>=MAX_ATTEMPTS){finish("calibration_timeout");notify("Calibration failed: insufficient fresh valid samples. Try again.");return;}
+      if(attempt>=MAX_ATTEMPTS){const retry=reusing;reusing=false;finish("calibration_timeout");if(retry){storeProfile(null);beginCalibration();}else notify("Calibration failed: insufficient fresh valid samples. Try again.");return;}
       attempt++;observations=[];slots=0;pointStart=now;notify("Insufficient tracking coverage. Retry "+attempt+"/"+MAX_ATTEMPTS+" at the same target.");return;
     }
     const mean=medianFeature(observations);
