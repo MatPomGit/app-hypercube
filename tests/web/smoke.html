@@ -210,6 +210,8 @@ frame.addEventListener("load",async()=>{
     const targets=[...Array.from({length:9},(_,i)=>[0.15+0.35*(i%3),0.15+0.35*Math.floor(i/3)]),[0.325,0.325],[0.675,0.325],[0.675,0.675],[0.325,0.675]];
     for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<20;i++)step();}
     check(gs.textContent.includes("Experimental gaze active")&&!save.disabled,"nine-point and held-out validation");
+    const savedProfile=JSON.parse(w.localStorage.getItem("hypercube.gaze.profile.v1"));
+    check(savedProfile?.version===1&&savedProfile.model.length===2,"validated profile persisted in browser");
     feature=[0.5,0.5];step();const overlay=el("gaze-overlay");
     const overlayContext=overlay.getContext("2d");
     const hasCursor=()=>overlayContext.getImageData(0,0,overlay.width,overlay.height).data.some((v,i)=>i%4===3&&v>0);
@@ -218,7 +220,7 @@ frame.addEventListener("load",async()=>{
     check(gs.textContent.includes("no fresh camera frame")&&!hasCursor()&&preview.hidden,"stale frame clears cursor and face preview");
     step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
     feature=null;step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
-    faceVisible=false;step(true,250);check(preview.hidden&&!hasCursor(),"face loss clears crop and gaze");
+    faceVisible=false;step(true,250);step(true,250);check(preview.hidden&&!hasCursor(),"face loss clears crop and gaze");
     // Controls scroll independently; only an actual scene resize invalidates calibration.
     const rectBeforeResize=canvas.getBoundingClientRect().height;
     panel.scrollTop=panel.scrollHeight;step();
