@@ -92,6 +92,10 @@ export function freshFrame(ready,callbackMode,presented,lastPresented,mediaTime,
   if(callbackMode&&lastVideoTime<0&&sinceFresh<FRAME_TIMEOUT_MS)return false;
   return Number.isFinite(mediaTime)&&mediaTime!==lastVideoTime;
 }
+const PROFILE_KEY="hypercube.gaze.profile.v1";
+export function validProfile(p){
+  return p?.version===1&&["left","right","both"].includes(p.eye_mode)&&typeof p.layout==="string"&&typeof p.frameSize==="string"&&Array.isArray(p.model)&&p.model.length===2&&p.model.every(row=>Array.isArray(row)&&row.length===3&&row.every(Number.isFinite));
+}
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
@@ -104,6 +108,9 @@ export function initGaze(){
   const scanCtx=scan.getContext("2d",{willReadFrequently:true});
   if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
   let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,lastFaceSeen=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
+  let profile=null,reusing=false;
+  try{const p=JSON.parse(localStorage.getItem(PROFILE_KEY));if(validProfile(p))profile=p;}catch{}
+  function storeProfile(p){profile=p;try{if(p)localStorage.setItem(PROFILE_KEY,JSON.stringify(p));else localStorage.removeItem(PROFILE_KEY);}catch{}}
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
@@ -181,8 +188,8 @@ export function initGaze(){
         catch{finish("rank_failure");notify("Calibration failed: insufficient pupil movement. Try again.");}
       }else{
         const quality=validationSummary(validation);
-        if(quality.valid!==4||quality.rmse>0.18){finish("validation_failure");notify("Validation failed. Face the camera, keep your head steady and retry.");}
-        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
+        if(quality.valid!==4||quality.rmse>0.18){const retry=reusing;reusing=false;finish("validation_failure");if(retry){storeProfile(null);beginCalibration();}else notify("Validation failed. Face the camera, keep your head steady and retry.");}
+        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};storeProfile({version:1,model,eye_mode:eyeMode,layout,frameSize});reusing=false;phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
       }
     }else notify((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+targets.length);
   }
@@ -245,7 +252,7 @@ export function initGaze(){
     if(phase==="idle"&&pendingAuto){
       if(!fresh||!feature){if(fresh||now-lastFresh>=FRAME_TIMEOUT_MS)readySince=null;}
       else if(readySince===null)readySince=now;
-      if(readySince!==null&&fresh&&feature&&now-readySince>=1500)beginCalibration();
+      if(readySince!==null&&fresh&&feature&&now-readySince>=1500)beginCalibration(true);
       else notify(!face?"Looking for one face. Look toward the camera.":!feature?"Face detected. Make your eyes visible and improve lighting.":"Face detected. Look at the upcoming dots and keep your head steady.");
     }
     if(phase==="calibration"||phase==="validation"){
@@ -277,15 +284,20 @@ export function initGaze(){
       notify(calibration?"Camera on. Export or clear retained samples before recalibrating.":"Looking for one face. Calibration starts automatically.");
     }catch{if(token===request)stop("Camera unavailable or permission denied.");}
   });
-  function beginCalibration(){
+  function beginCalibration(allowReuse=false){
     if(!stream||!face||!eyeMode||calibration||phase!=="idle")return;
     pendingAuto=false;readySince=null;
     finish("new_calibration");
     resumeAnimation=el("play").getAttribute("aria-pressed")==="true";
     if(resumeAnimation)el("play").click();
-    layout=layoutKey();phase="calibration";pointStart=performance.now();buttons();notify("Calibration 1/9: follow the dots with your eyes.");paint();
+    layout=layoutKey();reusing=allowReuse===true&&validProfile(profile)&&profile.layout===layout&&profile.frameSize===frameSize&&profile.eye_mode===eyeMode;
+    if(reusing){model=profile.model;phase="validation";}else phase="calibration";
+    pointStart=performance.now();buttons();notify(reusing?"Saved profile: follow four validation dots.":"Calibration 1/9: follow the dots with your eyes.");paint();
   }
-  calibrate.addEventListener("click",beginCalibration);
+  calibrate.addEventListener("click",()=>beginCalibration());
+  el("gaze-profile-forget")?.addEventListener("click",()=>{storeProfile(null);notify("Saved calibration profile removed.");});
+  el("gaze-profile-export")?.addEventListener("click",()=>{if(!profile){notify("No saved profile.");return;}const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="hypercube-gaze-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  el("gaze-profile-import")?.addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file||file.size>65536)throw Error();const p=JSON.parse(await file.text());if(!validProfile(p))throw Error();storeProfile(p);notify("Profile imported. Restart camera to validate.");}catch{notify("Invalid calibration profile.");}finally{e.target.value="";}});
   clear.addEventListener("click",()=>{discard();pendingAuto=false;readySince=null;paint();notify(stream?"Samples cleared. Select Retry calibration.":"Samples cleared. Camera off.");});
   mode.addEventListener("change",paint);
   stopButton.addEventListener("click",()=>stop());
