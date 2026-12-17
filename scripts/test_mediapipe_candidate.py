@@ -4,6 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
+import time
 from playwright.sync_api import sync_playwright
 
 def main():
@@ -36,8 +37,11 @@ def main():
                 };
             }""")
             page.locator("#gaze-start").click()
-            page.wait_for_function("window.workerCount === 1", timeout=15000)
-            page.wait_for_function("document.querySelector('#gaze-video').readyState >= 2")
+            deadline = time.monotonic() + 15
+            while not page.evaluate("() => window.workerCount === 1 && document.querySelector('#gaze-video').readyState >= 2"):
+                if time.monotonic() >= deadline:
+                    raise AssertionError("Camera or worker did not initialize")
+                page.wait_for_timeout(100)
             page.wait_for_timeout(6000)
             assert page.locator("#gaze-stop").is_enabled(), page.locator("#gaze-status").inner_text()
             page.locator("#gaze-stop").click()
