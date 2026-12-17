@@ -41,8 +41,10 @@ export function createBloom(document){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error("Bloom program link failed");
  const texture=gl.createTexture(),vao=gl.createVertexArray();
  const pixel=gl.getUniformLocation(program,"pixel");
+ let allocated=false;
  return {draw(source){
   if(gl.isContextLost())return null;
+  const resized=target.width!==source.width||target.height!==source.height;
   if(target.width!==source.width)target.width=source.width;
   if(target.height!==source.height)target.height=source.height;
   gl.viewport(0,0,target.width,target.height);
@@ -53,7 +55,8 @@ export function createBloom(document){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  if(resized||!allocated){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);allocated=true;}
+  else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
   gl.uniform2f(pixel,1/target.width,1/target.height);
   gl.drawArrays(gl.TRIANGLES,0,3);
   return gl.getError()===gl.NO_ERROR?target:null;
