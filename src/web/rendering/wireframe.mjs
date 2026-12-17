@@ -130,7 +130,7 @@ export class DepthSurface {
   point([x,y,z],color,radius,bias,incidents=null){
     for(let iy=Math.max(0,Math.ceil(y-radius-.5));iy<=Math.min(this.height-1,Math.floor(y+radius-.5));iy++)
       for(let ix=Math.max(0,Math.ceil(x-radius-.5));ix<=Math.min(this.width-1,Math.floor(x+radius-.5));ix++)
-        this.paint(iy*this.width+ix,z,color,bias,-1,incidents);
+        if((ix+.5-x)**2+(iy+.5-y)**2<=radius*radius)this.paint(iy*this.width+ix,z,color,bias,-1,incidents);
   }
 }
 
@@ -198,6 +198,7 @@ export function createRenderer(canvas){
     const pw=Math.max(1,Math.round(width*dpr)),ph=Math.max(1,Math.round(height*dpr));
     if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
     ctx.setTransform(pw/width,0,0,ph/height,0,0);ctx.fillStyle="#10151d";ctx.fillRect(0,0,width,height);
+    ctx.lineJoin="round";ctx.lineCap="round";ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
     const bound=radiusBound(cube.dimension,options.mode),scale=Math.min(width,height)*0.43*options.zoom/bound;
     const toScreen=camera(options.yaw,options.pitch,scale,width,height);
     const points=rotatePoints(cube.vertices,rotations,cube.dimension).map(p=>toScreen(project(p,options.mode)));
@@ -231,10 +232,10 @@ export function createRenderer(canvas){
       for(const {face,p,depth,light,facing} of ordered){
         // Fixed depth reference prevents brightness pumping during rotation.
         const near=Math.max(0,Math.min(1,0.5+depth/(2*scale*bound)));
-        const tone=0.25+0.32*light+0.16*near+0.18*facing;
+        const tone=0.40+0.32*light+0.18*near+0.10*facing;
         const color=(options.colors&&face.axes[0]<cube.dimension)?facePalette[face.axes[0]]:neutralFace;
         ctx.fillStyle="rgb("+color.map(c=>Math.round(c*tone)).join(",")+")";
-        const opacity=cellMode?0.32+0.12*near:(cube.dimension===5?0.09:0.14)+0.09*near;
+        const opacity=cellMode?0.36+0.14*near:(cube.dimension===5?0.09:0.16)+0.10*near;
         ctx.globalAlpha=opacity*(0.78+0.22*facing);
         ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill();
       }
@@ -259,7 +260,7 @@ export function createRenderer(canvas){
         ctx.globalAlpha=hidden?0.68:1;
         for(const i of indices){
           if(Boolean(covered?.[i])!==hidden)continue;
-          const [x,y]=points[i];ctx.fillRect(x-size/2,y-size/2,size,size);
+          const [x,y]=points[i];ctx.beginPath();ctx.arc(x,y,size/2,0,2*Math.PI);ctx.fill();
         }
       }
       ctx.globalAlpha=1;

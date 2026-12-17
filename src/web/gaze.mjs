@@ -47,17 +47,19 @@ export function pupilFeature(rgba,width,height){
     let best=null,score=-Infinity;
     for(let i=0;i<n;i++){
       if(seen[i]||gray[i]>threshold)continue;
-      let tail=1,head=0,sx=0,sy=0,minX=width,maxX=0,minY=height,maxY=0;
+      let tail=1,head=0,sx=0,sy=0,darkSum=0,minX=width,maxX=0,minY=height,maxY=0;
       queue[0]=i;seen[i]=1;
       while(head<tail){
         const k=queue[head++],x=k%width,y=Math.floor(k/width);
-        sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+        sx+=x;sy+=y;darkSum+=gray[k];minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
         const neighbors=[x>0?k-1:-1,x<width-1?k+1:-1,y>0?k-width:-1,y<height-1?k+width:-1];
         for(const v of neighbors)if(v>=0&&!seen[v]&&gray[v]<=threshold){seen[v]=1;queue[tail++]=v;}
       }
       const w=maxX-minX+1,h=maxY-minY+1,ratio=w/h;
       if(tail<Math.max(5,n*0.004)||tail>n*0.32||minX===0||minY===0||maxX===width-1||maxY===height-1||ratio<0.45||ratio>2.2||tail/(w*h)<0.4)continue;
-      const merit=tail-Math.abs(ratio-1)*tail*0.4;
+      const contrast=mid-darkSum/tail;
+      const centerY=sy/tail/(height-1);
+      const merit=contrast*Math.sqrt(tail)*(1-0.4*Math.abs(ratio-1))*(1-0.5*Math.abs(centerY-0.5));
       if(merit>score){score=merit;best=[sx/tail/(width-1),sy/tail/(height-1)];}
     }
     if(best)return best;
@@ -90,6 +92,17 @@ export function freshFrame(ready,callbackMode,presented,lastPresented,mediaTime,
   if(callbackMode&&lastVideoTime<0&&sinceFresh<FRAME_TIMEOUT_MS)return false;
   return Number.isFinite(mediaTime)&&mediaTime!==lastVideoTime;
 }
+const PROFILE_KEY="hypercube.gaze.profile.v1";
+export function validProfile(p){
+  return p?.version===1&&["left","right","both"].includes(p.eye_mode)&&typeof p.layout==="string"&&typeof p.frameSize==="string"&&Array.isArray(p.model)&&p.model.length===2&&p.model.every(row=>Array.isArray(row)&&row.length===3&&row.every(Number.isFinite));
+}
+function localStorageSafe(){try{return globalThis.localStorage;}catch{return null;}}
+export function readProfile(storage){
+  try{const p=JSON.parse(storage.getItem(PROFILE_KEY));return validProfile(p)?p:null;}catch{return null;}
+}
+export function writeProfile(storage,p){
+  try{if(p===null)storage.removeItem(PROFILE_KEY);else{if(!validProfile(p))return false;storage.setItem(PROFILE_KEY,JSON.stringify(p));}return true;}catch{return false;}
+}
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
@@ -101,7 +114,10 @@ export function initGaze(){
   const scan=document.createElement("canvas");
   const scanCtx=scan.getContext("2d",{willReadFrequently:true});
   if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
-  let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
+  let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,lastFaceSeen=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
+  let profile=null,reusing=false;
+  profile=readProfile(localStorageSafe());
+  function storeProfile(p){profile=p;return writeProfile(localStorageSafe(),p); }
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
@@ -113,6 +129,7 @@ export function initGaze(){
     resumeAnimation=false;
   }
   function finish(reason){
+    reusing=false;
     restoreAnimation();
     if(calibration&&endReason===null)endReason=reason;
     model=null;phase="idle";index=0;observations=[];slots=0;attempt=1;pairs=[];validation=[];latest=null;gap=false;buttons();paint();
@@ -154,7 +171,7 @@ export function initGaze(){
     if(frameCallback!==null&&typeof video.cancelVideoFrameCallback==="function")video.cancelVideoFrameCallback(frameCallback);
     frameCallback=null;
     if(stream)for(const track of stream.getTracks())track.stop();
-    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";face=null;eyeMode=null;lastDetection=-Infinity;readySince=null;pendingAuto=false;finish(message);
+    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";face=null;eyeMode=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;readySince=null;pendingAuto=false;finish(message);
     ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);preview.hidden=true;
     start.disabled=false;stopButton.disabled=true;panel.hidden=true;overlay.hidden=true;buttons();paint();notify(message+(calibration?". Derived samples retained until Clear or page close.":""));
   }
@@ -164,7 +181,7 @@ export function initGaze(){
     if(elapsed<TARGET_MS)return;
     const valid=observations.length,total=slots;
     if(!calibrationCoverage(valid,total)){
-      if(attempt>=MAX_ATTEMPTS){finish("calibration_timeout");notify("Calibration failed: insufficient fresh valid samples. Try again.");return;}
+      if(attempt>=MAX_ATTEMPTS){const retry=reusing;reusing=false;finish("calibration_timeout");if(retry){storeProfile(null);beginCalibration();}else notify("Calibration failed: insufficient fresh valid samples. Try again.");return;}
       attempt++;observations=[];slots=0;pointStart=now;notify("Insufficient tracking coverage. Retry "+attempt+"/"+MAX_ATTEMPTS+" at the same target.");return;
     }
     const mean=medianFeature(observations);
@@ -179,8 +196,8 @@ export function initGaze(){
         catch{finish("rank_failure");notify("Calibration failed: insufficient pupil movement. Try again.");}
       }else{
         const quality=validationSummary(validation);
-        if(quality.valid!==4||quality.rmse>0.18){finish("validation_failure");notify("Validation failed. Face the camera, keep your head steady and retry.");}
-        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
+        if(quality.valid!==4||quality.rmse>0.18){const retry=reusing;reusing=false;finish("validation_failure");if(retry){storeProfile(null);beginCalibration();}else notify("Validation failed. Face the camera, keep your head steady and retry.");}
+        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};storeProfile({version:1,model,eye_mode:eyeMode,layout,frameSize});reusing=false;phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
       }
     }else notify((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+targets.length);
   }
@@ -197,7 +214,7 @@ export function initGaze(){
     if(fresh){
       lastFresh=now;lastVideoTime=video.currentTime;lastPresented=presented;
       const size=video.videoWidth+"x"+video.videoHeight;
-      if(frameSize&&frameSize!==size){face=null;eyeMode=null;lastDetection=-Infinity;readySince=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Recalibrate.");}
+      if(frameSize&&frameSize!==size){face=null;eyeMode=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;readySince=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Recalibrate.");}
       frameSize=size;
       const scale=Math.min(240/video.videoWidth,240/video.videoHeight);
       const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
@@ -206,9 +223,10 @@ export function initGaze(){
         lastDetection=now;
         scanCtx.drawImage(video,0,0,w,h);
         const found=detectFace(scanCtx.getImageData(0,0,w,h).data,w,h);
+        if(found)lastFaceSeen=now;
         if(found&&face&&Math.hypot(found.x-face.x,found.y-face.y)<face.w*0.25&&Math.abs(found.w-face.w)<face.w*0.3){
           for(const k of ["x","y","w","h"])face[k]+=0.4*(found[k]-face[k]);
-        }else face=found;
+        }else if(found||now-lastFaceSeen>=400)face=found;
         buttons();
       }
       preview.hidden=!face;
@@ -236,13 +254,13 @@ export function initGaze(){
         ctx.clearRect(0,0,preview.width,preview.height);
       }
     }else if(now-lastFresh>=FRAME_TIMEOUT_MS){
-      face=null;lastDetection=-Infinity;preview.hidden=true;
+      face=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;preview.hidden=true;
       if(phase==="idle"&&!calibration){eyeMode=null;readySince=null;}ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);buttons();
     }
     if(phase==="idle"&&pendingAuto){
       if(!fresh||!feature){if(fresh||now-lastFresh>=FRAME_TIMEOUT_MS)readySince=null;}
       else if(readySince===null)readySince=now;
-      if(readySince!==null&&fresh&&feature&&now-readySince>=1500)beginCalibration();
+      if(readySince!==null&&fresh&&feature&&now-readySince>=1500)beginCalibration(true);
       else notify(!face?"Looking for one face. Look toward the camera.":!feature?"Face detected. Make your eyes visible and improve lighting.":"Face detected. Look at the upcoming dots and keep your head steady.");
     }
     if(phase==="calibration"||phase==="validation"){
@@ -274,16 +292,21 @@ export function initGaze(){
       notify(calibration?"Camera on. Export or clear retained samples before recalibrating.":"Looking for one face. Calibration starts automatically.");
     }catch{if(token===request)stop("Camera unavailable or permission denied.");}
   });
-  function beginCalibration(){
+  function beginCalibration(allowReuse=false){
     if(!stream||!face||!eyeMode||calibration||phase!=="idle")return;
     pendingAuto=false;readySince=null;
     finish("new_calibration");
     resumeAnimation=el("play").getAttribute("aria-pressed")==="true";
     if(resumeAnimation)el("play").click();
-    layout=layoutKey();phase="calibration";pointStart=performance.now();buttons();notify("Calibration 1/9: follow the dots with your eyes.");paint();
+    layout=layoutKey();reusing=allowReuse===true&&validProfile(profile)&&profile.layout===layout&&profile.frameSize===frameSize&&profile.eye_mode===eyeMode;
+    if(reusing){model=profile.model;phase="validation";}else phase="calibration";
+    pointStart=performance.now();buttons();notify(reusing?"Saved profile: follow four validation dots.":"Calibration 1/9: follow the dots with your eyes.");paint();
   }
-  calibrate.addEventListener("click",beginCalibration);
-  clear.addEventListener("click",()=>{discard();pendingAuto=false;readySince=null;paint();notify(stream?"Samples cleared. Select Retry calibration.":"Samples cleared. Camera off.");});
+  calibrate.addEventListener("click",()=>beginCalibration());
+  el("gaze-profile-forget")?.addEventListener("click",()=>{storeProfile(null);notify("Saved calibration profile removed.");});
+  el("gaze-profile-export")?.addEventListener("click",()=>{if(!profile){notify("No saved profile.");return;}const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="hypercube-gaze-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  el("gaze-profile-import")?.addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file||file.size>65536)throw Error();const p=JSON.parse(await file.text());if(!validProfile(p))throw Error();const persisted=storeProfile(p);notify((persisted?"":"Storage unavailable; profile is session-only. ")+"Profile imported. Clear retained samples and restart camera to validate.");}catch{notify("Invalid calibration profile.");}finally{e.target.value="";}});
+  clear.addEventListener("click",()=>{discard();pendingAuto=Boolean(stream);readySince=null;paint();notify(stream?"Samples cleared. Automatic calibration or profile validation will start.":"Samples cleared. Camera off.");});
   mode.addEventListener("change",paint);
   stopButton.addEventListener("click",()=>stop());
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&(stream||start.disabled))stop("Camera stopped when tab hidden");});

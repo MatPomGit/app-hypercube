@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectFace, eyeRegions } from "../../src/web/face.mjs";
-import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature } from "../../src/web/gaze.mjs";
+import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature,validProfile,readProfile,writeProfile } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
   const model=fitGaze(calibrationTargets.map(target=>({target,feature:feature(target)})));
@@ -85,4 +85,35 @@ test("calibration median resists isolated pupil outliers",()=>{
   assert.deepEqual(medianFeature([[0,0],[1,1]]),[0.5,0.5]);
   assert.equal(medianFeature([]),null);
   assert.equal(medianFeature([[NaN,0]]),null);
+});
+
+test("pupil contrast outweighs a larger low-contrast shadow",()=>{
+  const w=120,h=60,data=pupilFixture(6,25);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if((x-25)**2+(y-28)**2<=7**2){const i=4*(y*w+x);data[i]=data[i+1]=data[i+2]=55;}
+  }
+  const p=pupilFeature(data,w,h);
+  assert.ok(p&&Math.abs(p[0]-65/119)<0.02);
+});
+
+test("calibration profile validates version, mode and finite affine coefficients",()=>{
+  const p={version:1,eye_mode:"both",layout:"screen",frameSize:"640x480",model:[[0,1,0],[0,0,1]]};
+  assert.equal(validProfile(p),true);
+  for(const invalid of [null,{...p,version:2},{...p,eye_mode:"unknown"},{...p,model:[[0,1,0],[0,0,Infinity]]},{...p,model:[[0,1],[0,0,1]]}])assert.ok(!validProfile(invalid));
+});
+
+test("profile survives a new read and can be removed",()=>{
+  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const p={version:1,eye_mode:"both",layout:"screen",frameSize:"640x480",model:[[0,1,0],[0,0,1]]};
+  assert.equal(readProfile(storage),null);
+  assert.equal(writeProfile(storage,p),true);
+  assert.deepEqual(readProfile(storage),p);
+  assert.equal(writeProfile(storage,{version:2}),false);
+  assert.deepEqual(readProfile(storage),p);
+  assert.equal(writeProfile(storage,null),true);
+  assert.equal(readProfile(storage),null);
+  assert.equal(readProfile(null),null);
+  assert.equal(writeProfile(null,p),false);
+  storage.setItem("hypercube.gaze.profile.v1","invalid json");
+  assert.equal(readProfile(storage),null);
 });
