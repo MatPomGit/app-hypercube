@@ -67,6 +67,6 @@
       "vendor/wasm/vision_wasm_nosimd_internal.js": "927def7b465c51b86e4b3060f93646aca4e27121f4b8fc0483786e407ea9cf1f",
       "vendor/wasm/vision_wasm_nosimd_internal.wasm": "3821ea9b1f7fb8c549ef2a064ef5c85750bf375c545a49fd6eea0df44a95f1f4"
     },
-    "worker_sha256": null
+    "worker_sha256": "8e759a50439574f5fbcf13b3e6b1f094a00ef5843e26de8d05c0f81c0b576f24"
   }
 }
