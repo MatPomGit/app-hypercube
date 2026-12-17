@@ -16,7 +16,7 @@ def main():
     directory.mkdir()
     shutil.copytree(args.runtime, directory / "vendor")
     shutil.copyfile(root / "scripts/mediapipe-worker.mjs", directory / "worker.mjs")
-    shutil.copyfile(root / "src/web/gaze-worker.mjs", directory / "gaze-worker.mjs")
+    shutil.copyfile(root / "src/web/face.mjs", directory / "face.mjs")
     (directory / "index.html").write_text("<!doctype html><title>Worker test</title>")
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(directory)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
