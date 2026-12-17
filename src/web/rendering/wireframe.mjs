@@ -300,6 +300,6 @@ export function createRenderer(canvas){
   return {draw(cube,rotations,options){
     draw(cube,rotations,options);
     if(!bloom)return;
-    try{const result=bloom.draw(canvas);if(result){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(result,0,0);ctx.restore();}}catch{bloom=null;}
+    try{const result=bloom.draw(canvas);if(result){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation="lighter";ctx.drawImage(result,0,0,canvas.width,canvas.height);ctx.restore();}}catch{bloom=null;}
   }};
 }
