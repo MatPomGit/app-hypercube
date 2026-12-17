@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectFace, eyeRegions } from "../../src/web/face.mjs";
-import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature,validProfile } from "../../src/web/gaze.mjs";
+import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature,validProfile,readProfile,writeProfile } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
   const model=fitGaze(calibrationTargets.map(target=>({target,feature:feature(target)})));
@@ -100,4 +100,20 @@ test("calibration profile validates version, mode and finite affine coefficients
   const p={version:1,eye_mode:"both",layout:"screen",frameSize:"640x480",model:[[0,1,0],[0,0,1]]};
   assert.equal(validProfile(p),true);
   for(const invalid of [null,{...p,version:2},{...p,eye_mode:"unknown"},{...p,model:[[0,1,0],[0,0,Infinity]]},{...p,model:[[0,1],[0,0,1]]}])assert.ok(!validProfile(invalid));
+});
+
+test("profile survives a new read and can be removed",()=>{
+  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const p={version:1,eye_mode:"both",layout:"screen",frameSize:"640x480",model:[[0,1,0],[0,0,1]]};
+  assert.equal(readProfile(storage),null);
+  assert.equal(writeProfile(storage,p),true);
+  assert.deepEqual(readProfile(storage),p);
+  assert.equal(writeProfile(storage,{version:2}),false);
+  assert.deepEqual(readProfile(storage),p);
+  assert.equal(writeProfile(storage,null),true);
+  assert.equal(readProfile(storage),null);
+  assert.equal(readProfile(null),null);
+  assert.equal(writeProfile(null,p),false);
+  storage.setItem("hypercube.gaze.profile.v1","invalid json");
+  assert.equal(readProfile(storage),null);
 });
