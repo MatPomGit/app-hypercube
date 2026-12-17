@@ -152,7 +152,7 @@ export function initGaze({workerFactory=null}={}){
   const scanCtx=scan.getContext("2d",{willReadFrequently:true});
   if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
   let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,lastFaceSeen=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
-  let profile=null,reusing=false,sampler=null,estimator="auto-lbp-face-eye-affine-v2",warmup=0,frameBusy=false;
+  let profile=null,reusing=false,sampler=null,estimator=workerFactory?"mediapipe-iris-affine-v1":"auto-lbp-face-eye-affine-v2",warmup=0,frameBusy=false;
   const profileStorage=()=>{const storage=localStorageSafe();if(estimator==="auto-lbp-face-eye-affine-v2")return storage;return {getItem:k=>storage?.getItem(k+".mediapipe"),setItem:(k,v)=>storage?.setItem(k+".mediapipe",v),removeItem:k=>storage?.removeItem(k+".mediapipe")};};
   profile=readProfile(profileStorage());
   function storeProfile(p){profile=p;return writeProfile(profileStorage(),p); }
