@@ -46,7 +46,7 @@
       "geometry/rotation.mjs",
       "index.html",
       "main.mjs",
-      "rendering/wireframe.mjs",
+      "rendering/wireframe.mjs", "rendering/bloom.mjs", "rendering/webgl.mjs",
       "style.css"
     ],
     "legal_files": {
