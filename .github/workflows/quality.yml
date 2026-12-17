@@ -105,6 +105,8 @@ jobs:
           python-version: '3.12'
       - name: Acquire isolated candidate
         run: python scripts/acquire_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate"
+      - name: Collect MediaPipe license evidence
+        run: python scripts/audit_mediapipe_license.py "$RUNNER_TEMP/mediapipe-candidate"
       - name: Stage and verify isolated runtime
         run: python scripts/stage_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate" "$RUNNER_TEMP/mediapipe-runtime"
       - name: Install browser test dependencies
