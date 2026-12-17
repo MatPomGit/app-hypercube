@@ -90,10 +90,8 @@ test("calibration median resists isolated pupil outliers",()=>{
 test("pupil contrast outweighs a larger low-contrast shadow",()=>{
   const w=120,h=60,data=pupilFixture(6,25);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    if((x-25)**2+(y-28)**2<=7**2){const i=4*(y*w+x);data[i]=data[i+1]=data[i+2]=35;}
+    if((x-25)**2+(y-28)**2<=7**2){const i=4*(y*w+x);data[i]=data[i+1]=data[i+2]=55;}
   }
-  // The competing component is larger; make it less contrasted but within the threshold.
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if((x-25)**2+(y-28)**2<=7**2){const i=4*(y*w+x);data[i]=data[i+1]=data[i+2]=55;}
   const p=pupilFeature(data,w,h);
   assert.ok(p&&Math.abs(p[0]-65/119)<0.02);
 });
