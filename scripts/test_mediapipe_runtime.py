@@ -1,0 +1,61 @@
+"""Browser integration smoke test; no camera or personal data."""
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import shutil
+import threading
+from playwright.sync_api import sync_playwright
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("runtime", type=Path)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    directory = args.runtime.parent / "mediapipe-browser-test"
+    directory.mkdir()
+    shutil.copytree(args.runtime, directory / "vendor")
+    shutil.copyfile(root / "scripts/mediapipe-worker.mjs", directory / "worker.mjs")
+    shutil.copyfile(root / "src/web/gaze-worker.mjs", directory / "gaze-worker.mjs")
+    (directory / "index.html").write_text("<!doctype html><title>Worker test</title>")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(directory)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome")
+            page = browser.new_page()
+            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            result = page.evaluate("""async () => {
+                const worker = new Worker('./worker.mjs', {type:'module'});
+                function request(data, transfer=[]) {
+                    return new Promise((resolve,reject)=>{
+                        const timer=setTimeout(()=>reject(new Error('Worker timeout')),60000);
+                        worker.onmessage=e=>{clearTimeout(timer);resolve(e.data);};
+                        worker.onerror=e=>{clearTimeout(timer);reject(new Error(e.message));};
+                        worker.postMessage(data,transfer);
+                    });
+                }
+                try {
+                    const start=performance.now();
+                    const ready=await request({id:0});
+                    if(ready.type!=='ready') throw new Error(JSON.stringify(ready));
+                    const initMs=performance.now()-start;
+                    const times=[];
+                    for(let i=1;i<=5;i++){
+                        const bitmap=await createImageBitmap(new OffscreenCanvas(320,240));
+                        const t=performance.now();
+                        const response=await request({id:i,bitmap,timestamp:i*100},[bitmap]);
+                        if(response.type!=='result'||response.features!==null) throw new Error(JSON.stringify(response));
+                        times.push(performance.now()-t);
+                    }
+                    return {initMs,frameRoundTripMs:times};
+                } finally {worker.terminate();}
+            }""")
+            print(result)
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+if __name__ == "__main__":
+    main()
