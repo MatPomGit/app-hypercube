@@ -47,6 +47,18 @@ frame.addEventListener("load",async()=>{
       panel.scrollTop=initialTop;
     };
     checkLayout();
+    // Measure synchronous rendering submission separately from animation cadence.
+    const timings=[];
+    for(let n=2;n<=8;n++){
+      set("dimension",String(n),"change");
+      const durations=[];
+      for(let i=0;i<8;i++){const t=performance.now();set("angle",String(30+i*7));durations.push(performance.now()-t);}
+      durations.sort((a,b)=>a-b);
+      check(durations.every(Number.isFinite)&&el("status").textContent==="Ready","render timing "+n+"D");
+      timings.push({dimension:n,median_ms:durations[4],max_ms:durations[7]});
+    }
+    console.info("Geometry submission timings",JSON.stringify(timings));
+    set("dimension","4","change");set("angle","25");
     const pixel=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
     check(pixel.some((v,i)=>i%4!==3 && v>150),"visible wireframe pixels");
     check(el("view-mode").value==="shaded","default shaded");
