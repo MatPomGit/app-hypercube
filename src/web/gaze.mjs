@@ -101,7 +101,7 @@ export function initGaze(){
   const scan=document.createElement("canvas");
   const scanCtx=scan.getContext("2d",{willReadFrequently:true});
   if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
-  let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
+  let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,lastFaceSeen=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
@@ -154,7 +154,7 @@ export function initGaze(){
     if(frameCallback!==null&&typeof video.cancelVideoFrameCallback==="function")video.cancelVideoFrameCallback(frameCallback);
     frameCallback=null;
     if(stream)for(const track of stream.getTracks())track.stop();
-    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";face=null;eyeMode=null;lastDetection=-Infinity;readySince=null;pendingAuto=false;finish(message);
+    stream=null;video.srcObject=null;lastVideoTime=-1;lastFresh=0;presented=lastPresented=0;frameSize="";face=null;eyeMode=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;readySince=null;pendingAuto=false;finish(message);
     ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);preview.hidden=true;
     start.disabled=false;stopButton.disabled=true;panel.hidden=true;overlay.hidden=true;buttons();paint();notify(message+(calibration?". Derived samples retained until Clear or page close.":""));
   }
@@ -197,7 +197,7 @@ export function initGaze(){
     if(fresh){
       lastFresh=now;lastVideoTime=video.currentTime;lastPresented=presented;
       const size=video.videoWidth+"x"+video.videoHeight;
-      if(frameSize&&frameSize!==size){face=null;eyeMode=null;lastDetection=-Infinity;readySince=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Recalibrate.");}
+      if(frameSize&&frameSize!==size){face=null;eyeMode=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;readySince=null;finish("camera_geometry_changed");notify("Camera dimensions changed. Recalibrate.");}
       frameSize=size;
       const scale=Math.min(240/video.videoWidth,240/video.videoHeight);
       const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
@@ -206,9 +206,10 @@ export function initGaze(){
         lastDetection=now;
         scanCtx.drawImage(video,0,0,w,h);
         const found=detectFace(scanCtx.getImageData(0,0,w,h).data,w,h);
+        if(found)lastFaceSeen=now;
         if(found&&face&&Math.hypot(found.x-face.x,found.y-face.y)<face.w*0.25&&Math.abs(found.w-face.w)<face.w*0.3){
           for(const k of ["x","y","w","h"])face[k]+=0.4*(found[k]-face[k]);
-        }else face=found;
+        }else if(found||now-lastFaceSeen>=400)face=found;
         buttons();
       }
       preview.hidden=!face;
@@ -236,7 +237,7 @@ export function initGaze(){
         ctx.clearRect(0,0,preview.width,preview.height);
       }
     }else if(now-lastFresh>=FRAME_TIMEOUT_MS){
-      face=null;lastDetection=-Infinity;preview.hidden=true;
+      face=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;preview.hidden=true;
       if(phase==="idle"&&!calibration){eyeMode=null;readySince=null;}ctx.clearRect(0,0,preview.width,preview.height);cx.clearRect(0,0,crop.width,crop.height);scanCtx.clearRect(0,0,scan.width,scan.height);buttons();
     }
     if(phase==="idle"&&pendingAuto){
