@@ -34,7 +34,10 @@ export function faceOrder(faces,points,center=null){
       const alignment=normal.reduce((sum,value,i)=>sum+value*radial[i],0)/(norm*Math.max(1e-8,Math.hypot(...radial)));
       facing=normal[2]/norm*Math.max(-1,Math.min(1,alignment/0.15));
     }
-    return [{face,p,depth:midpoint[2],light,facing}];
+    const nz=Math.abs(normal[2])/norm;
+    const specular=Math.pow(Math.max(0,side*(-.19*normal[0]-.25*normal[1]+.95*normal[2])/norm),24);
+    const fresnel=.04+.96*Math.pow(1-nz,5);
+    return [{face,p,depth:midpoint[2],light,facing,specular,fresnel}];
   }).sort((a,b)=>a.depth-b.depth);
 }
 /** Occlusion in the projected image using interpolated depth, not face-average depth. */
@@ -164,11 +167,11 @@ export function createRenderer(canvas){
     const incidence=points.map(()=>new Set());
     // The full depth test resolves intersecting faces regardless of painter order.
     for(let i=ordered.length-1;i>=0;i--){
-      const {face,depth,light,facing}=ordered[i];
+      const {face,depth,light,facing,specular,fresnel}=ordered[i];
       const near=Math.max(0,Math.min(1,.5+depth/(2*scale*bound)));
-      const tone=.35+.38*light+.17*near+.10*facing;
+      const tone=.30+.42*light+.16*near+.06*facing+.10*specular+.06*fresnel;
       const base=options.colors&&face.axes[0]<cube.dimension?facePalette[face.axes[0]]:neutralFace;
-      const color=base.map(c=>Math.round(c*tone)),ids=face.vertices;
+      const color=base.map(c=>Math.min(255,Math.round(c*tone))),ids=face.vertices;
       for(const id of ids)incidence[id].add(i);
       for(let j=1;j<ids.length-1;j++)surface.triangle(projected[ids[0]],projected[ids[j]],projected[ids[j+1]],color,i);
     }
@@ -229,12 +232,12 @@ export function createRenderer(canvas){
         depthDraw(cube,points,ordered,chosen,options,width,height,pw,ph,scale,bound);
         return;
       }
-      for(const {face,p,depth,light,facing} of ordered){
+      for(const {face,p,depth,light,facing,specular,fresnel} of ordered){
         // Fixed depth reference prevents brightness pumping during rotation.
         const near=Math.max(0,Math.min(1,0.5+depth/(2*scale*bound)));
-        const tone=0.40+0.32*light+0.18*near+0.10*facing;
+        const tone=.30+.42*light+.16*near+.06*facing+.10*specular+.06*fresnel;
         const color=(options.colors&&face.axes[0]<cube.dimension)?facePalette[face.axes[0]]:neutralFace;
-        ctx.fillStyle="rgb("+color.map(c=>Math.round(c*tone)).join(",")+")";
+        ctx.fillStyle="rgb("+color.map(c=>Math.min(255,Math.round(c*tone))).join(",")+")";
         const opacity=cellMode?0.36+0.14*near:(cube.dimension===5?0.09:0.16)+0.10*near;
         ctx.globalAlpha=opacity*(0.78+0.22*facing);
         ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill();
