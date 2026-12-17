@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 APP_FILES = frozenset((
     "index.html", "style.css", "bootstrap.mjs", "main.mjs", "gaze.mjs", "face.mjs", "geometry/hypercube.mjs",
-    "geometry/rotation.mjs", "geometry/projection.mjs", "rendering/wireframe.mjs",
+    "geometry/rotation.mjs", "geometry/projection.mjs", "rendering/wireframe.mjs", "rendering/bloom.mjs", "rendering/webgl.mjs",
 ))
 APP_DIRS = frozenset(("geometry", "rendering"))
 
