@@ -31,9 +31,10 @@ def main():
                     if(Math.hypot(xy[0]-target[0],xy[1]-target[1])>1e-8)throw Error('Calibration regression');
                 }
                 window.workerCount=0;
+                window.workerResults=[];
                 const Original=window.Worker;
                 window.Worker=class extends Original{
-                    constructor(...args){super(...args);window.workerCount++;}
+                    constructor(...args){super(...args);window.workerCount++;this.addEventListener('message',({data})=>window.workerResults.push({type:data.type,id:data.id}));}
                 };
             }""")
             page.locator("#gaze-start").click()
@@ -42,7 +43,12 @@ def main():
                 if time.monotonic() >= deadline:
                     raise AssertionError("Camera or worker did not initialize")
                 page.wait_for_timeout(100)
-            page.wait_for_timeout(6000)
+            deadline = time.monotonic() + 15
+            while not page.evaluate("() => window.workerResults.filter(r=>r.type==='result').length >= 6"):
+                if time.monotonic() >= deadline:
+                    raise AssertionError("Worker did not deliver six inference results")
+                page.wait_for_timeout(100)
+            assert page.evaluate("() => !window.workerResults.some(r=>r.type==='error')")
             assert page.locator("#gaze-stop").is_enabled(), page.locator("#gaze-status").inner_text()
             page.locator("#gaze-stop").click()
             assert page.locator("#gaze-start").is_enabled()
