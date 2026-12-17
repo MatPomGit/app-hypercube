@@ -66,6 +66,11 @@ jobs:
           python scripts/build_web.py --check
       - name: Build and verify production Pages candidate (dry-run)
         run: |
+          if python -c 'import json,sys; sys.exit(not json.load(open("config/pages-policy.json")).get("mediapipe_profile", {}).get("enabled", False))'; then
+            export MEDIAPIPE_CANDIDATE="$RUNNER_TEMP/mediapipe-production"
+            python scripts/acquire_mediapipe.py "$MEDIAPIPE_CANDIDATE"
+            echo "MEDIAPIPE_CANDIDATE=$MEDIAPIPE_CANDIDATE" >> "$GITHUB_ENV"
+          fi
           python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
           python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
       - name: Smoke static Explorer in Chrome and Firefox
@@ -154,6 +159,11 @@ jobs:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          if python -c 'import json,sys; sys.exit(not json.load(open("config/pages-policy.json")).get("mediapipe_profile", {}).get("enabled", False))'; then
+            export MEDIAPIPE_CANDIDATE="$RUNNER_TEMP/mediapipe-production"
+            python scripts/acquire_mediapipe.py "$MEDIAPIPE_CANDIDATE"
+            echo "MEDIAPIPE_CANDIDATE=$MEDIAPIPE_CANDIDATE" >> "$GITHUB_ENV"
+          fi
           python scripts/build_pages.py --sha "$EXPECTED_SHA"
           cmp build/pages.tar downloaded/pages.tar
           cmp build/pages-evidence.json downloaded/pages-evidence.json
