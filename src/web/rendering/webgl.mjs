@@ -60,7 +60,7 @@ export function createGeometryRenderer(document){
  return {draw({width,height,pw,ph,range,faces,edges,points,occlusion,pointSize}){
  if(gl.isContextLost())return null;
  // Bound fragment and compositing work on high-DPI displays. The caller composites synchronously.
- const resolution=Math.min(1,Math.sqrt(160000/(pw*ph)));
+ const resolution=Math.min(1,Math.sqrt(120000/(pw*ph)));
  pw=Math.max(1,Math.floor(pw*resolution));ph=Math.max(1,Math.floor(ph*resolution));
  if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
