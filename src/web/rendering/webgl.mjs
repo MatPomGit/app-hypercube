@@ -47,9 +47,21 @@ export function createGeometryRenderer(document){
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  for(const [i,count,offset] of [[0,3,0],[1,4,12],[2,3,28]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,count,gl.FLOAT,false,40,offset);}
  const uniforms=Object.fromEntries(["size","depthRange","pointSize","mode"].map(k=>[k,gl.getUniformLocation(program,k)]));
+ const postVS=compile(gl.VERTEX_SHADER,`#version 300 es
+ out vec2 uv;
+ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.0-1.0,0,1);}`);
+ const postFS=compile(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ in vec2 uv;out vec4 color;uniform sampler2D scene;uniform vec2 pixel;
+ void main(){vec4 base=texture(scene,uv);vec3 glow=vec3(0);float total=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 d=vec2(float(x),float(y));float w=exp(-dot(d,d)/2.);vec3 c=texture(scene,uv+d*pixel*3.).rgb;glow+=c*smoothstep(.35,.85,max(c.r,max(c.g,c.b)))*w;total+=w;}color=vec4(min(base.rgb+.2*glow/total,vec3(1)),max(base.a,max(glow.r,max(glow.g,glow.b))*.2/total));}`);
+ const post=gl.createProgram();gl.attachShader(post,postVS);gl.attachShader(post,postFS);gl.linkProgram(post);gl.deleteShader(postVS);gl.deleteShader(postFS);if(!gl.getProgramParameter(post,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(post));
+ const fbo=gl.createFramebuffer(),texture=gl.createTexture(),depth=gl.createRenderbuffer(),postVAO=gl.createVertexArray();
+ const pixel=gl.getUniformLocation(post,"pixel");let tw=0,th=0;
  return {draw({width,height,pw,ph,range,faces,edges,points,occlusion,pointSize}){
  if(gl.isContextLost())return null;
  if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+ if(tw!==pw||th!==ph){gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,pw,ph,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,pw,ph);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return null;tw=pw;th=ph;}
  gl.viewport(0,0,pw,ph);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  gl.uniform2f(uniforms.size,width,height);gl.uniform1f(uniforms.depthRange,Math.max(range,1e-6));gl.uniform1f(uniforms.pointSize,pointSize*pw/width);
@@ -59,6 +71,7 @@ export function createGeometryRenderer(document){
  if(occlusion){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);}
  batch(faces,0,gl.TRIANGLES);gl.disable(gl.POLYGON_OFFSET_FILL);
  batch(edges,1,gl.LINES);batch(points,2,gl.POINTS);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(post);gl.bindVertexArray(postVAO);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform2f(pixel,1/pw,1/ph);gl.drawArrays(gl.TRIANGLES,0,3);
  return gl.getError()===gl.NO_ERROR?canvas:null;
  }};
 }
