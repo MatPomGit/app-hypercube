@@ -1,3 +1,4 @@
+import { createGeometryRenderer } from "./webgl.mjs";
 import { createBloom } from "./bloom.mjs";
 import { defaultProjectionDistance, project } from "../geometry/projection.mjs";
 import { rotatePoints } from "../geometry/rotation.mjs";
@@ -195,6 +196,28 @@ export function createRenderer(canvas){
     rasterContext.putImageData(image,0,0);
     ctx.drawImage(rasterCanvas,0,0,width,height);
   }
+  let gpu=null;
+  try{gpu=createGeometryRenderer(canvas.ownerDocument);}catch{/* Canvas fallback */}
+  function gpuDraw(cube,points,ordered,chosen,options,width,height,pw,ph,range){
+    if(!gpu)return false;
+    const faces=[],edges=[],vertices=[];
+    const push=(out,p,c,a,n=[0,0,1])=>out.push(...p,...c.map(v=>v/255),a,...n);
+    for(const {face,p,depth,facing} of ordered){
+      const a=p[1].map((v,i)=>v-p[0][i]),b=p.at(-1).map((v,i)=>v-p[0][i]);
+      const n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      const c=options.colors&&face.axes[0]<cube.dimension?facePalette[face.axes[0]]:neutralFace;
+      const near=Math.max(0,Math.min(1,.5+depth/(2*range)));
+      const alpha=options.occlusion!==false?1:(chosen? .36+.14*near:(cube.dimension===5?.09:.16)+.10*near)*(.78+.22*facing);
+      for(let j=1;j<p.length-1;j++)for(const q of [p[0],p[j],p[j+1]])push(faces,q,c,alpha,n);
+    }
+    for(const [a,b,edgeAxis] of cube.edges){
+      const outside=chosen&&!(chosen.has(a)&&chosen.has(b));if(outside&&options.isolateCell)continue;
+      const axis=edgeAxis??Math.log2(a^b),c=outside?rgb("#aab8c7"):options.colors&&axis<cube.dimension?facePalette[axis]:rgb("#cbd5e1");
+      for(const i of [a,b])push(edges,points[i],c,outside?.20:cube.dimension<=6?.85:.36);
+    }
+    if(options.points)for(const i of chosen??points.keys())push(vertices,points[i],rgb("#e5eaf0"),1);
+    try{const result=gpu.draw({width,height,pw,ph,range,faces,edges,points:vertices,occlusion:options.occlusion!==false&&ordered.length>0,pointSize:cube.dimension<=6?3:1.5});if(!result)return false;ctx.drawImage(result,0,0,width,height);return true;}catch{gpu=null;return false;}
+  }
   function draw(cube,rotations,options){
     if(cachedCube!==cube){cachedCube=cube;faces=null;cells=null;cellIndex=null;selected=null;selectedFaces=null;}
     const rect=canvas.getBoundingClientRect(),width=Math.max(1,rect.width),height=Math.max(1,rect.height);
@@ -229,6 +252,7 @@ export function createRenderer(canvas){
       const center=chosen?[0,1,2].map(axis=>
         [...selected].reduce((sum,id)=>sum+points[id][axis],0)/selected.size):toScreen([0,0,0]);
       ordered=faceOrder(visible,points,center);
+      if(gpuDraw(cube,points,ordered,chosen,options,width,height,pw,ph,scale*bound))return;
       if(options.occlusion!==false&&ordered.length){
         depthDraw(cube,points,ordered,chosen,options,width,height,pw,ph,scale,bound);
         return;
@@ -244,6 +268,7 @@ export function createRenderer(canvas){
         ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fill();
       }
     }
+    if(!shaded&&!cellMode&&gpuDraw(cube,points,ordered,chosen,options,width,height,pw,ph,scale*bound))return;
     ctx.lineWidth=cube.dimension<=6?1.4:0.75;
     const paths=Array.from({length:options.colors?cube.dimension+(cube.shape?1:0):1},()=>new Path2D()),muted=new Path2D();
     for(const [a,b,edgeAxis] of cube.edges){
