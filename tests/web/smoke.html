@@ -55,7 +55,13 @@ frame.addEventListener("load",async()=>{
       for(let i=0;i<8;i++){const t=performance.now();set("angle",String(30+i*7));durations.push(performance.now()-t);}
       durations.sort((a,b)=>a-b);
       check(durations.every(Number.isFinite)&&el("status").textContent==="Ready","render timing "+n+"D");
-      timings.push({dimension:n,median_ms:durations[4],max_ms:durations[7]});
+      el("play").click();
+      const stamps=[];
+      for(let i=0;i<13;i++)stamps.push(await new Promise(resolve=>w.requestAnimationFrame(resolve)));
+      el("play").click();
+      const elapsed=stamps.at(-1)-stamps[0];
+      check(elapsed>0,"animation cadence "+n+"D");
+      timings.push({dimension:n,median_ms:durations[4],max_ms:durations[7],raf_fps:12000/elapsed});
     }
     console.info("Geometry submission timings",JSON.stringify(timings));
     set("dimension","4","change");set("angle","25");
@@ -255,7 +261,7 @@ frame.addEventListener("load",async()=>{
     clear.click();check(save.disabled,"clear discards export");
     own(w.HTMLAnchorElement.prototype,"click",originalClick);
 
-    await report("PASS");
+    await report("PASS "+JSON.stringify(timings));
   }catch(error){await report("FAIL: "+error.message)}
 },{once:true});
 frame.src="/app-hypercube/";
