@@ -110,7 +110,7 @@ def run_browser(kind, artifact=None):
                     print(f"FAIL: {kind} did not report a smoke result after {elapsed:.1f}s (limit {SMOKE_TIMEOUT_SECONDS}s, exit={process.poll()})", flush=True)
                     return False
                 print(f"{kind}: {outcome[0]} ({elapsed:.1f}s)", flush=True)
-                return outcome[0] == "PASS"
+                return outcome[0] == "PASS" or outcome[0].startswith("PASS [")
         finally:
             if process is not None and process.poll() is None:
                 process.terminate()
