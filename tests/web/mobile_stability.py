@@ -141,6 +141,36 @@ def test_rendering_paths(browser, url):
         finally:
             page.close()
 
+def test_multisample_path(browser, url):
+    page = browser.new_page(viewport={"width": 800, "height": 700})
+    try:
+        page.goto(url)
+        ready(page)
+        result = page.evaluate("""async () => {
+            const {createGeometryRenderer}=await import('./rendering/webgl.mjs');
+            const original=WebGL2RenderingContext.prototype.getParameter;
+            const proto=WebGL2RenderingContext.prototype;
+            const resolve=proto.blitFramebuffer;
+            let resolves=0;
+            proto.getParameter=function(p){
+                if(p===37446)return 'Hardware path test';
+                return original.call(this,p);
+            };
+            proto.blitFramebuffer=function(...args){resolves++;return resolve.apply(this,args);};
+            try {
+                const renderer=createGeometryRenderer(document);
+                const image=renderer.draw({width:640,height:480,pw:640,ph:480,range:1,
+                    faces:[],edges:[10,10,0,1,1,1,1,0,0,1,630,470,0,1,1,1,1,0,0,1],
+                    points:[],occlusion:true,pointSize:3});
+                return {width:image?.width,height:image?.height,resolves};
+            } finally {proto.getParameter=original;proto.blitFramebuffer=resolve;}
+        }""")
+        check(result["width"] == 640 and result["height"] == 480, "native resolution path")
+        check(result["resolves"] > 0, "MSAA resolve missing")
+        print(json.dumps(result))
+    finally:
+        page.close()
+
 def stability(browser, url):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors = []
@@ -260,6 +290,7 @@ def main():
                         test_mobile(browser, kind, url)
                         if kind == "chromium":
                             test_rendering_paths(browser, url)
+                            test_multisample_path(browser, url)
                             stability(browser, url)
                             page = browser.new_page()
                             page.route("**/main.mjs", lambda route: route.abort())
