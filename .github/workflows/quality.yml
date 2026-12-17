@@ -74,7 +74,13 @@ jobs:
           python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
           python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
       - name: Smoke static Explorer in Chrome and Firefox
-        run: python tests/web/smoke_browser.py --artifact build/site
+        run: |
+          if test -f build/site/mediapipe-worker.mjs; then
+            python tests/web/smoke_browser.py
+            python scripts/test_mediapipe_candidate.py build/site
+          else
+            python tests/web/smoke_browser.py --artifact build/site
+          fi
       - name: Mobile Chromium, accessibility, startup and 8D stability
         run: python tests/web/mobile_stability.py --browser chromium
       - name: Audit CI dependencies
