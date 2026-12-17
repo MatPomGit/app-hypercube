@@ -5,6 +5,7 @@ import hashlib
 import io
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -86,6 +87,33 @@ def public_bytes(root: Path) -> dict[str, bytes]:
         if not legal.is_file() or legal.is_symlink():
             raise ValueError(f"Missing or symlinked legal file: {path}")
         result[name] = legal.read_bytes()
+    if policy.get("mediapipe_profile", {}).get("enabled", False):
+        from acquire_mediapipe import EXPECTED_FILES
+        review = json.loads((root / "scripts/mediapipe-publication.json").read_text())
+        if review["publication_review"]["status"] != "approved":
+            raise ValueError("MediaPipe publication review incomplete")
+        profile = policy["mediapipe_profile"]
+        expected = {"vendor/" + name: digest for name, digest in EXPECTED_FILES.items() if name != "package.json"}
+        if profile["assets"] != expected:
+            raise ValueError("Unexpected MediaPipe asset policy")
+        candidate = Path(os.environ["MEDIAPIPE_CANDIDATE"])
+        for name, expected_digest in expected.items():
+            path = candidate / name.removeprefix("vendor/")
+            if not path.is_file() or any(p.is_symlink() for p in (path, *path.parents)):
+                raise ValueError(f"Invalid MediaPipe asset: {name}")
+            data = path.read_bytes()
+            if digest(data) != expected_digest:
+                raise ValueError(f"MediaPipe digest mismatch: {name}")
+            result[name] = data
+        worker = (root / "scripts/mediapipe-worker.mjs").read_bytes()
+        if digest(worker) != profile["worker_sha256"]:
+            raise ValueError("Unapproved MediaPipe worker")
+        result["mediapipe-worker.mjs"] = worker
+        main = result["main.mjs"].decode()
+        if main.count("initGaze()") != 1:
+            raise ValueError("Unexpected gaze entry point")
+        result["main.mjs"] = main.replace("initGaze()", 'initGaze({workerFactory:()=>new Worker("./mediapipe-worker.mjs")})').encode()
+        result["index.html"] = result["index.html"].decode().replace(CSP, CSP.replace("connect-src 'none'", "connect-src 'self'; worker-src 'self'").replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")).encode()
     return result
 
 def archive(files: dict[str, bytes]) -> bytes:
