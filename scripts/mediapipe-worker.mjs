@@ -11,6 +11,8 @@ async function handle({id, bitmap, timestamp}){
     if (!detector) {
       const [{FaceLandmarker, FilesetResolver}, features] = await runtime();
       irisFeatures = features.irisFeatures;
+      // The imported fallback module installs its own handler; restore this worker's dispatcher.
+      self.onmessage = dispatch;
       const files = await FilesetResolver.forVisionTasks(new URL("./vendor/wasm/", self.location.href).href);
       detector = await FaceLandmarker.createFromOptions(files, {
         baseOptions: {modelAssetPath: new URL("./vendor/face_landmarker.task", self.location.href).href, delegate:"CPU"},
@@ -31,4 +33,5 @@ async function handle({id, bitmap, timestamp}){
     bitmap?.close();
   }
 }
-self.onmessage = ({data}) => {queue = queue.then(()=>handle(data));};
+function dispatch({data}) {queue = queue.then(()=>handle(data));}
+self.onmessage = dispatch;
