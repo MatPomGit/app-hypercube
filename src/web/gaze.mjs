@@ -129,6 +129,7 @@ export function initGaze(){
     resumeAnimation=false;
   }
   function finish(reason){
+    reusing=false;
     restoreAnimation();
     if(calibration&&endReason===null)endReason=reason;
     model=null;phase="idle";index=0;observations=[];slots=0;attempt=1;pairs=[];validation=[];latest=null;gap=false;buttons();paint();
@@ -304,8 +305,8 @@ export function initGaze(){
   calibrate.addEventListener("click",()=>beginCalibration());
   el("gaze-profile-forget")?.addEventListener("click",()=>{storeProfile(null);notify("Saved calibration profile removed.");});
   el("gaze-profile-export")?.addEventListener("click",()=>{if(!profile){notify("No saved profile.");return;}const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="hypercube-gaze-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  el("gaze-profile-import")?.addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file||file.size>65536)throw Error();const p=JSON.parse(await file.text());if(!validProfile(p))throw Error();storeProfile(p);notify("Profile imported. Restart camera to validate.");}catch{notify("Invalid calibration profile.");}finally{e.target.value="";}});
-  clear.addEventListener("click",()=>{discard();pendingAuto=false;readySince=null;paint();notify(stream?"Samples cleared. Select Retry calibration.":"Samples cleared. Camera off.");});
+  el("gaze-profile-import")?.addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file||file.size>65536)throw Error();const p=JSON.parse(await file.text());if(!validProfile(p))throw Error();const persisted=storeProfile(p);notify((persisted?"":"Storage unavailable; profile is session-only. ")+"Profile imported. Clear retained samples and restart camera to validate.");}catch{notify("Invalid calibration profile.");}finally{e.target.value="";}});
+  clear.addEventListener("click",()=>{discard();pendingAuto=Boolean(stream);readySince=null;paint();notify(stream?"Samples cleared. Automatic calibration or profile validation will start.":"Samples cleared. Camera off.");});
   mode.addEventListener("change",paint);
   stopButton.addEventListener("click",()=>stop());
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&(stream||start.disabled))stop("Camera stopped when tab hidden");});
