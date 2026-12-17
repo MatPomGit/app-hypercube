@@ -1,0 +1,24 @@
+{
+  "sdk": {
+    "version": "0.10.21",
+    "license": "Apache-2.0",
+    "source": "https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21"
+  },
+  "model": {
+    "version": "float16/1",
+    "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+    "source": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    "license_evidence": [
+      "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf",
+      "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf",
+      "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker"
+    ]
+  },
+  "publication_review": {
+    "status": "pending",
+    "remaining": [
+      "Verify bundled WASM third-party notices",
+      "Verify complete model bundle licensing including geometry metadata"
+    ]
+  }
+}
