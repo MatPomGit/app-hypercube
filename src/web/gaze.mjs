@@ -257,7 +257,7 @@ export function initGaze({workerFactory=null}={}){
       const scale=Math.min(240/video.videoWidth,240/video.videoHeight);
       const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
       if(scan.width!==w)scan.width=w;if(scan.height!==h)scan.height=h;
-      if(now-lastDetection>=200){
+      if(!sampler&&now-lastDetection>=200){
         lastDetection=now;
         scanCtx.drawImage(video,0,0,w,h);
         const found=detectFace(scanCtx.getImageData(0,0,w,h).data,w,h);
@@ -276,6 +276,9 @@ export function initGaze({workerFactory=null}={}){
         if(warmup>0){warmup--;return;}
         if(targetStart!==pointStart||targetPhase!==phase)return;
         const eyes=Array.isArray(features)&&features.length===2?features.map(p=>finitePair(p)?p:null):[null,null];
+        face=eyes.some(Boolean)?{landmarks:true}:null;
+        preview.hidden=!face;
+        if(face){ctx.drawImage(video,0,0,preview.width,preview.height);}else ctx.clearRect(0,0,preview.width,preview.height);
         if(phase==="idle"&&!calibration){const next=selectEyeMode(eyes,eyeMode);if(next!==eyeMode)readySince=null;eyeMode=next;buttons();}
         feature=eyeMode==="both"?(eyes.every(Boolean)?eyes[0].map((v,i)=>(v+eyes[1][i])/2):null):eyeMode==="left"?eyes[0]:eyeMode==="right"?eyes[1]:null;
       }
@@ -340,7 +343,7 @@ export function initGaze({workerFactory=null}={}){
       panel.hidden=false;overlay.hidden=false;buttons();
       estimator=workerFactory?"mediapipe-iris-affine-v1":"auto-lbp-face-eye-affine-v2";
       profile=readProfile(profileStorage());
-      if(workerFactory){sampler=createLandmarkSampler(workerFactory(),5000);warmup=5;}
+      if(workerFactory){sampler=createLandmarkSampler(workerFactory(),5000);warmup=5;face=null;eyeMode=null;}
       timer=setInterval(async()=>{if(frameBusy)return;frameBusy=true;try{await frame();}catch{if(token===request)stop("Camera processing failed");}finally{if(token===request)frameBusy=false;}},67);
       pendingAuto=!calibration;readySince=null;
       notify(calibration?"Camera on. Export or clear retained samples before recalibrating.":"Looking for one face. Calibration starts automatically.");
