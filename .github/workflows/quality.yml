@@ -105,6 +105,8 @@ jobs:
           python-version: '3.12'
       - name: Acquire isolated candidate
         run: python scripts/acquire_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate"
+      - name: Stage and verify isolated runtime
+        run: python scripts/stage_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate" "$RUNNER_TEMP/mediapipe-runtime"
       - name: Upload candidate for independent review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
