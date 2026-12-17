@@ -17,6 +17,7 @@ def main():
     shutil.copytree(args.runtime, directory / "vendor")
     shutil.copyfile(root / "scripts/mediapipe-worker.mjs", directory / "worker.mjs")
     shutil.copyfile(root / "src/web/face.mjs", directory / "face.mjs")
+    shutil.copyfile(root / "tests/web/astronaut.png", directory / "astronaut.png")
     (directory / "index.html").write_text("<!doctype html><title>Worker test</title>")
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(directory)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -53,7 +54,18 @@ def main():
                         if(response.type!=='result'||response.features!==null) throw new Error(JSON.stringify(response));
                         times.push(performance.now()-t);
                     }
-                    return {initMs,frameRoundTripMs:times};
+                    const image=new Image();
+                    image.src='./astronaut.png';
+                    await image.decode();
+                    const canvas=new OffscreenCanvas(320,240);
+                    const ctx=canvas.getContext('2d');
+                    ctx.drawImage(image,115,28,230,173,0,0,320,240);
+                    const bitmap=canvas.transferToImageBitmap();
+                    const t=performance.now();
+                    const response=await request({id:6,bitmap,timestamp:600},[bitmap]);
+                    const positiveMs=performance.now()-t;
+                    if(response.type!=='result'||!Array.isArray(response.features)||response.features.length!==2||!response.features.every(eye=>Array.isArray(eye)&&eye.length===2&&eye.every(Number.isFinite)))throw new Error('Positive face fixture: '+JSON.stringify(response));
+                    return {initMs,frameRoundTripMs:times,positiveMs,positiveFeatures:response.features};
                 } finally {worker.terminate();}
             }""")
             print(result)
