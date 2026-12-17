@@ -148,7 +148,7 @@ frame.addEventListener("load",async()=>{
     check(d.documentElement.scrollWidth<=w.innerWidth+1,"narrow layout overflow");
     checkLayout();
     check(el("status").textContent==="Ready","final render");
-    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","gaze.mjs","face.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs"]);
+    const allowed=new Set(["style.css","bootstrap.mjs","main.mjs","gaze.mjs","face.mjs","geometry/hypercube.mjs","geometry/rotation.mjs","geometry/projection.mjs","rendering/wireframe.mjs","rendering/bloom.mjs"]);
     const resources=w.performance.getEntriesByType("resource");
     const loaded=new Set();
     for(const entry of resources){
