@@ -110,7 +110,7 @@ function reset() {
   stop(); angle=25;
   ui.dimension.value="4"; ui.shape.value="cube"; ui.projection.value="perspective"; ui.speed.value="30";
   ui.yaw.value="35"; ui.pitch.value="-20"; ui.zoom.value="1";
-  ui.occlusion.setAttribute("aria-pressed","true"); ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false; ui["cell-isolate"].checked=false;
+  ui.occlusion.setAttribute("aria-pressed","false"); ui.colors.checked=true; ui.points.checked=true; ui.grid.checked=false; ui["cell-isolate"].checked=false;
   selectDimension(4); render();
   if (ui.status.dataset.error !== "true") play();
 }
