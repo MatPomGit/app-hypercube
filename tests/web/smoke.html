@@ -215,37 +215,37 @@ frame.addEventListener("load",async()=>{
     check(late.track.stopped&&currentStream===null,"late camera acquisition released");
     const device=streamFixture();own(media,"getUserMedia",()=>Promise.resolve(device));
     start.click();await until(()=>tick!==null,"fake camera starts");
-    const step=(fresh=true,ms=100)=>{clock+=ms;if(fresh)mediaTime+=0.1;tick();};
-    step(true,500);
+    const step=async(fresh=true,ms=100)=>{clock+=ms;if(fresh)mediaTime+=0.1;await tick();};
+    await step(true,500);
     check(!preview.hidden&&preview.width===240&&preview.height===240,"automatic face crop");
-    for(let i=0;i<15;i++)step();
+    for(let i=0;i<15;i++)await step();
     check(gs.textContent.includes("Calibration 1/9"),"calibration starts without manual eye selection");
     // All-missing windows must terminate after three attempts.
     feature=null;
-    for(let i=0;i<60;i++)step(false);
+    for(let i=0;i<60;i++)await step(false);
     check(gs.textContent.includes("Calibration failed")&&cal.disabled&&preview.hidden,"bounded calibration failure and stale preview cleared");
-    feature=[0.5,0.5];step();check(!cal.disabled,"retry enabled after reacquisition");cal.click();
+    feature=[0.5,0.5];await step();check(!cal.disabled,"retry enabled after reacquisition");cal.click();
     const targets=[...Array.from({length:9},(_,i)=>[0.15+0.35*(i%3),0.15+0.35*Math.floor(i/3)]),[0.325,0.325],[0.675,0.325],[0.675,0.675],[0.325,0.675]];
-    for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<20;i++)step();}
+    for(const target of targets){feature=target.map(v=>0.25+0.5*v);for(let i=0;i<20;i++)await step();}
     check(gs.textContent.includes("Experimental gaze active")&&!save.disabled,"nine-point and held-out validation");
     const savedProfile=JSON.parse(w.localStorage.getItem("hypercube.gaze.profile.v1"));
     check(savedProfile?.version===1&&savedProfile.model.length===2,"validated profile persisted in browser");
-    feature=[0.5,0.5];step();const overlay=el("gaze-overlay");
+    feature=[0.5,0.5];await step();const overlay=el("gaze-overlay");
     const overlayContext=overlay.getContext("2d");
     const hasCursor=()=>overlayContext.getImageData(0,0,overlay.width,overlay.height).data.some((v,i)=>i%4===3&&v>0);
     check(hasCursor(),"gaze cursor rendered");
-    for(let i=0;i<7;i++)step(false);
+    for(let i=0;i<7;i++)await step(false);
     check(gs.textContent.includes("no fresh camera frame")&&!hasCursor()&&preview.hidden,"stale frame clears cursor and face preview");
-    step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
-    feature=null;step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
-    faceVisible=false;step(true,250);step(true,250);check(preview.hidden&&!hasCursor(),"face loss clears crop and gaze");
+    await step();check(gs.textContent.includes("Experimental gaze active")&&hasCursor(),"camera recovery");
+    feature=null;await step();check(gs.textContent.includes("eye feature unavailable")&&!hasCursor(),"missing feature");
+    faceVisible=false;await step(true,250);await step(true,250);check(preview.hidden&&!hasCursor(),"face loss clears crop and gaze");
     // Controls scroll independently; only an actual scene resize invalidates calibration.
     const rectBeforeResize=canvas.getBoundingClientRect().height;
-    panel.scrollTop=panel.scrollHeight;step();
+    panel.scrollTop=panel.scrollHeight;await step();
     check(!gs.textContent.includes("Display moved")&&!save.disabled,"panel scroll preserves calibration");
     frame.height="780";
     await until(()=>canvas.getBoundingClientRect().height!==rectBeforeResize,"scene resized");
-    step();
+    await step();
     check(gs.textContent.includes("Display moved")&&!save.disabled,"resize retains samples");
     const originalClick=w.HTMLAnchorElement.prototype.click;
     own(w.URL,"createObjectURL",blob=>{exportBlob=blob;return "blob:test";});
