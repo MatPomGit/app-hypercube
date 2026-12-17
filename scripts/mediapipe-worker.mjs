@@ -1,6 +1,6 @@
 // Isolated integration candidate; not included in the public Pages package.
 // Dynamic imports preserve the classic worker importScripts API.
-const runtime = () => Promise.all([import("./vendor/vision_bundle.mjs"), import("./gaze-worker.mjs")]);
+const runtime = () => Promise.all([import("./vendor/vision_bundle.mjs"), import("./face.mjs")]);
 let irisFeatures;
 
 let detector;
@@ -11,8 +11,6 @@ async function handle({id, bitmap, timestamp}){
     if (!detector) {
       const [{FaceLandmarker, FilesetResolver}, features] = await runtime();
       irisFeatures = features.irisFeatures;
-      // The imported fallback module installs its own handler; restore this worker's dispatcher.
-      self.onmessage = dispatch;
       const files = await FilesetResolver.forVisionTasks(new URL("./vendor/wasm/", self.location.href).href);
       detector = await FaceLandmarker.createFromOptions(files, {
         baseOptions: {modelAssetPath: new URL("./vendor/face_landmarker.task", self.location.href).href, delegate:"CPU"},
