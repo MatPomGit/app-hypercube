@@ -88,6 +88,31 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  mediapipe_inventory:
+    name: Acquire MediaPipe candidate inventory
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Acquire isolated candidate
+        run: python scripts/acquire_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate"
+      - name: Upload candidate for independent review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mediapipe-candidate
+          path: ${{ runner.temp }}/mediapipe-candidate
+          if-no-files-found: error
+          retention-days: 7
+
   webkit:
     name: Mobile WebKit compatibility
     needs: validate
