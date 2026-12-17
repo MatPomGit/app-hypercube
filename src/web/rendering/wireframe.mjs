@@ -1,5 +1,4 @@
 import { createGeometryRenderer } from "./webgl.mjs";
-import { createBloom } from "./bloom.mjs";
 import { defaultProjectionDistance, project } from "../geometry/projection.mjs";
 import { rotatePoints } from "../geometry/rotation.mjs";
 import { explorerCells, squareFaces, basePrismFaces } from "../geometry/hypercube.mjs";
@@ -295,11 +294,5 @@ export function createRenderer(canvas){
       ctx.globalAlpha=1;
     }
   }
-  let bloom=null;
-  try{bloom=createBloom(canvas.ownerDocument);}catch{/* Canvas 2D fallback */}
-  return {draw(cube,rotations,options){
-    draw(cube,rotations,options);
-    if(!bloom)return;
-    try{const result=bloom.draw(canvas);if(result){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation="lighter";ctx.drawImage(result,0,0,canvas.width,canvas.height);ctx.restore();}}catch{bloom=null;}
-  }};
+  return {draw};
 }
