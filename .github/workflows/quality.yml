@@ -128,6 +128,14 @@ jobs:
         run: python scripts/build_mediapipe_candidate.py "$RUNNER_TEMP/mediapipe-candidate" "$RUNNER_TEMP/mediapipe-app"
       - name: Test integrated application and calibration
         run: python scripts/test_mediapipe_candidate.py "$RUNNER_TEMP/mediapipe-app"
+      - name: Verify complete production packager in isolated CI
+        env:
+          MEDIAPIPE_TEST_PROFILE: '1'
+          MEDIAPIPE_CANDIDATE: ${{ runner.temp }}/mediapipe-candidate
+        run: |
+          python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
+          python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
+          python scripts/test_mediapipe_candidate.py build/site
       - name: Upload candidate for independent review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
