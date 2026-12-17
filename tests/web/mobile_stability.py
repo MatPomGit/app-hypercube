@@ -102,9 +102,9 @@ def test_mobile(browser, kind, url):
 def test_rendering_paths(browser, url):
     for fallback in (False, True):
         page = browser.new_page(viewport={"width": 800, "height": 700})
-        page.add_init_script("""() => {
+        page.add_init_script("""(() => {
             const original = HTMLCanvasElement.prototype.getContext;
-            window.renderProbe = {draws: 0};
+            window.renderProbe = {draws: 0, renderer: null};
             const draw = WebGL2RenderingContext.prototype.drawArrays;
             WebGL2RenderingContext.prototype.drawArrays = function(...args) {
                 window.renderProbe.draws++;
@@ -112,9 +112,14 @@ def test_rendering_paths(browser, url):
             };
             HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
                 if (kind === 'webgl2' && FALLBACK) return null;
-                return original.call(this, kind, ...args);
+                const context = original.call(this, kind, ...args);
+                if (kind === 'webgl2' && context) {
+                    const ext = context.getExtension('WEBGL_debug_renderer_info');
+                    window.renderProbe.renderer = context.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : context.RENDERER);
+                }
+                return context;
             };
-        }""".replace("FALLBACK", str(fallback).lower()))
+        })()""".replace("FALLBACK", str(fallback).lower()))
         try:
             page.goto(url)
             ready(page)
@@ -129,6 +134,7 @@ def test_rendering_paths(browser, url):
                         if(d[i]!==d[0] || d[i+1]!==d[1] || d[i+2]!==d[2]) return true;
                     return false;
                 }"""), f"blank scene: {dimension}D")
+            print(json.dumps(page.evaluate("window.renderProbe")))
             if fallback:
                 check(page.evaluate("window.renderProbe.draws === 0"), "unexpected GPU draw")
             print(f"PASS: rendering path fallback={fallback}, dimensions 2-8")
