@@ -1,0 +1,64 @@
+// GPU rasterization of projected geometry; transparent faces retain painter order.
+export function createGeometryRenderer(document){
+ const canvas=document.createElement("canvas");
+ const gl=canvas.getContext("webgl2",{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
+ if(!gl)return null;
+ const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
+ const vs=compile(gl.VERTEX_SHADER,`#version 300 es
+ layout(location=0) in vec3 position;
+ layout(location=1) in vec4 rgba;
+ layout(location=2) in vec3 normal;
+ uniform vec2 size;
+ uniform float depthRange;
+ uniform float pointSize;
+ out vec4 tint;
+ out vec3 n;
+ out float near;
+ void main(){
+ near=clamp(.5+position.z/(2.0*depthRange),0.0,1.0);
+ gl_Position=vec4(position.x/size.x*2.0-1.0,1.0-position.y/size.y*2.0,1.0-2.0*near,1.0);
+ gl_PointSize=pointSize;tint=rgba;n=normal;
+ }`);
+ const fs=compile(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ in vec4 tint;
+ in vec3 n;
+ in float near;
+ uniform int mode;
+ out vec4 color;
+ void main(){
+ if(mode==2 && length(gl_PointCoord-.5)>.5)discard;
+ float tone=.48+.52*near;
+ if(mode==0){
+ vec3 N=normalize(n);if(N.z<0.0)N=-N;
+ vec3 L=normalize(vec3(-.36,-.48,.8));
+ vec3 H=normalize(L+vec3(0,0,1));
+ float diffuse=max(dot(N,L),0.0);
+ float spec=pow(max(dot(N,H),0.0),24.0);
+ float fresnel=.04+.96*pow(1.0-abs(N.z),5.0);
+ tone=.30+.42*diffuse+.16*near+.10*spec+.06*fresnel;
+ }
+ color=vec4(tint.rgb*tone,tint.a);
+ }`);
+ const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+ gl.deleteShader(vs);gl.deleteShader(fs);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ const vao=gl.createVertexArray(),buffer=gl.createBuffer();
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ for(const [i,count,offset] of [[0,3,0],[1,4,12],[2,3,28]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,count,gl.FLOAT,false,40,offset);}
+ const uniforms=Object.fromEntries(["size","depthRange","pointSize","mode"].map(k=>[k,gl.getUniformLocation(program,k)]));
+ return {draw({width,height,pw,ph,range,faces,edges,points,occlusion,pointSize}){
+ if(gl.isContextLost())return null;
+ if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
+ gl.viewport(0,0,pw,ph);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ gl.uniform2f(uniforms.size,width,height);gl.uniform1f(uniforms.depthRange,Math.max(range,1e-6));gl.uniform1f(uniforms.pointSize,pointSize*pw/width);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ if(occlusion){gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);}else gl.disable(gl.DEPTH_TEST);
+ const batch=(data,mode,primitive)=>{if(!data.length)return;gl.uniform1i(uniforms.mode,mode);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.drawArrays(primitive,0,data.length/10);};
+ if(occlusion){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);}
+ batch(faces,0,gl.TRIANGLES);gl.disable(gl.POLYGON_OFFSET_FILL);
+ batch(edges,1,gl.LINES);batch(points,2,gl.POINTS);
+ return gl.getError()===gl.NO_ERROR?canvas:null;
+ }};
+}
