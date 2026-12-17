@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectFace, eyeRegions } from "../../src/web/face.mjs";
-import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature } from "../../src/web/gaze.mjs";
+import { calibrationTargets,validationTargets,fitGaze,estimateGaze,pupilFeature,validationSummary,calibrationCoverage,selectEyeMode,freshFrame,medianFeature,validProfile } from "../../src/web/gaze.mjs";
 test("affine recovery on independent targets and rank failure",()=>{
   const feature=([x,y])=>[(x-0.1)/1.2,(y+0.2)/1.5];
   const model=fitGaze(calibrationTargets.map(target=>({target,feature:feature(target)})));
@@ -94,4 +94,10 @@ test("pupil contrast outweighs a larger low-contrast shadow",()=>{
   }
   const p=pupilFeature(data,w,h);
   assert.ok(p&&Math.abs(p[0]-65/119)<0.02);
+});
+
+test("calibration profile validates version, mode and finite affine coefficients",()=>{
+  const p={version:1,eye_mode:"both",layout:"screen",frameSize:"640x480",model:[[0,1,0],[0,0,1]]};
+  assert.equal(validProfile(p),true);
+  for(const invalid of [null,{...p,version:2},{...p,eye_mode:"unknown"},{...p,model:[[0,1,0],[0,0,Infinity]]},{...p,model:[[0,1],[0,0,1]]}])assert.ok(!validProfile(invalid));
 });
