@@ -73,8 +73,10 @@ test("projected facing distinguishes opposite faces regardless of winding",()=>{
 test("Canvas paints brighter front faces and isolates only the 12 selected edges", t=>{
   const fills=[],strokes=[],pointStyles=[];
   const noop=()=>{};
-  const ctx={setTransform:noop,fillRect(x,y,w,h){if(w===3&&h===3)pointStyles.push(this.fillStyle);},beginPath:noop,moveTo:noop,lineTo:noop,closePath:noop,
-    fill(){fills.push({rgb:Number(this.fillStyle.match(/\d+/)[0]),alpha:this.globalAlpha});},
+  let arcPath=false;
+  const ctx={setTransform:noop,fillRect:noop,beginPath(){arcPath=false;},moveTo:noop,lineTo:noop,closePath:noop,
+    arc(x,y,r,start,end){assert.ok(Number.isFinite(x)&&Number.isFinite(y));assert.equal(r,1.5);assert.equal(start,0);assert.equal(end,2*Math.PI);arcPath=true;},
+    fill(){if(arcPath)pointStyles.push(this.fillStyle);else fills.push({rgb:Number(this.fillStyle.match(/\d+/)[0]),alpha:this.globalAlpha});},
     stroke(path){strokes.push(path.lines);}};
   const before=Object.fromEntries(["window","Path2D"].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
   t.after(()=>{for(const [key,descriptor] of Object.entries(before)){
