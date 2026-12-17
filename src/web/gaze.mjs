@@ -103,6 +103,43 @@ export function readProfile(storage){
 export function writeProfile(storage,p){
   try{if(p===null)storage.removeItem(PROFILE_KEY);else{if(!validProfile(p))return false;storage.setItem(PROFILE_KEY,JSON.stringify(p));}return true;}catch{return false;}
 }
+// One in-flight frame, no backlog; caller owns the worker lifecycle.
+export function createLandmarkSampler(worker, timeoutMs=500){
+  let pending=null,closed=false,sequence=0;
+  const canvas=document.createElement("canvas");
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Landmark canvas unavailable");
+  function settle(value){if(!pending)return;const p=pending;pending=null;clearTimeout(p.timer);p.resolve(value);}
+  function close(){if(closed)return;closed=true;settle(null);worker.terminate();}
+  worker.addEventListener("message",({data})=>{
+    if(!pending||data.id!==pending.id)return;
+    if(data.type==="result")settle(data.features);
+    else if(data.type==="error")close();
+  });
+  worker.addEventListener("error",close);
+  return {close,get busy(){return Boolean(pending);},get closed(){return closed;},
+    sample(video,timestamp){
+      if(closed||pending||!video.videoWidth||!video.videoHeight)return Promise.resolve(null);
+      const id=++sequence;
+      return new Promise(resolve=>{
+        pending={id,resolve,timer:setTimeout(close,timeoutMs)};
+        (async()=>{
+          let bitmap;
+          try{
+            const scale=Math.min(320/video.videoWidth,240/video.videoHeight,1);
+            canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+            canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+            ctx.drawImage(video,0,0,canvas.width,canvas.height);
+            bitmap=await createImageBitmap(canvas);
+            if(closed||pending?.id!==id){bitmap.close();return;}
+            worker.postMessage({id,bitmap,timestamp},[bitmap]);
+          }catch{bitmap?.close();close();}
+        })();
+      });
+    }
+  };
+}
+
 export function initGaze(){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
