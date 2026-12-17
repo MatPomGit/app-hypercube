@@ -19,10 +19,10 @@ void main(){
  vec3 base=texture(scene,uv).rgb;
  vec3 glow=vec3(0.0);
  float total=0.0;
- for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
   vec2 d=vec2(float(x),float(y));
-  float w=exp(-dot(d,d)/4.0);
-  glow+=bright(uv+d*pixel*2.0)*w;total+=w;
+  float w=exp(-dot(d,d)/2.0);
+  glow+=bright(uv+d*pixel*3.0)*w;total+=w;
  }
  color=vec4(min(vec3(1.0),base+0.20*glow/total),1.0);
 }`;
