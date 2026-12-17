@@ -49,6 +49,8 @@
           <div class="field"><label for="gaze-view">Gaze overlay</label><select id="gaze-view"><option value="point">Gaze point</option><option value="heatmap">Sample density</option><option value="trail">Recent trajectory</option></select></div>
         </div>
         <div class="buttons"><button id="gaze-clear" type="button" disabled>Clear samples</button><button id="gaze-export" type="button" disabled>Export JSON</button></div>
+        <div class="buttons"><button id="gaze-profile-export" type="button">Export profile</button><button id="gaze-profile-forget" type="button">Forget profile</button></div>
+        <div class="field"><label for="gaze-profile-import">Import calibration profile</label><input id="gaze-profile-import" type="file" accept=".json,application/json"></div>
         <p id="gaze-status" role="status">Camera off</p>
       </fieldset>
       <p class="note">Explorer is educational software. Participant studies and validated measurements are outside this version.</p>
