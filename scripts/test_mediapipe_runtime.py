@@ -42,7 +42,12 @@ def main():
                     const initMs=performance.now()-start;
                     const times=[];
                     for(let i=1;i<=5;i++){
-                        const bitmap=await createImageBitmap(new OffscreenCanvas(320,240));
+                        const canvas=new OffscreenCanvas(320,240);
+                        const ctx=canvas.getContext('2d');
+                        if(!ctx) throw new Error('Cannot initialize synthetic frame');
+                        ctx.fillStyle='#808080';
+                        ctx.fillRect(0,0,320,240);
+                        const bitmap=canvas.transferToImageBitmap();
                         const t=performance.now();
                         const response=await request({id:i,bitmap,timestamp:i*100},[bitmap]);
                         if(response.type!=='result'||response.features!==null) throw new Error(JSON.stringify(response));
