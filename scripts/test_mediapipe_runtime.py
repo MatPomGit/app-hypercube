@@ -60,12 +60,19 @@ def main():
                     const canvas=new OffscreenCanvas(320,240);
                     const ctx=canvas.getContext('2d');
                     ctx.drawImage(image,115,28,230,173,0,0,320,240);
-                    const bitmap=canvas.transferToImageBitmap();
-                    const t=performance.now();
-                    const response=await request({id:6,bitmap,timestamp:600},[bitmap]);
-                    const positiveMs=performance.now()-t;
-                    if(response.type!=='result'||!Array.isArray(response.features)||response.features.length!==2||!response.features.every(eye=>Array.isArray(eye)&&eye.length===2&&eye.every(Number.isFinite)))throw new Error('Positive face fixture: '+JSON.stringify(response));
-                    return {initMs,frameRoundTripMs:times,positiveMs,positiveFeatures:response.features};
+                    const positiveTimes=[];
+                    let positiveFeatures;
+                    for(let i=6;i<36;i++){
+                        ctx.drawImage(image,115,28,230,173,0,0,320,240);
+                        const bitmap=canvas.transferToImageBitmap();
+                        const t=performance.now();
+                        const response=await request({id:i,bitmap,timestamp:i*100},[bitmap]);
+                        positiveTimes.push(performance.now()-t);
+                        if(response.type!=='result'||!Array.isArray(response.features)||response.features.length!==2||!response.features.every(eye=>Array.isArray(eye)&&eye.length===2&&eye.every(Number.isFinite)))throw new Error('Positive face fixture: '+JSON.stringify(response));
+                        positiveFeatures=response.features;
+                    }
+                    const sorted=positiveTimes.slice(1).sort((a,b)=>a-b);
+                    return {initMs,frameRoundTripMs:times,positiveTimes,positiveMedianMs:sorted[14],positiveP95Ms:sorted[Math.ceil(sorted.length*0.95)-1],positiveFeatures};
                 } finally {worker.terminate();}
             }""")
             print(result)
