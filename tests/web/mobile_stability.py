@@ -99,6 +99,48 @@ def test_mobile(browser, kind, url):
     print(f"PASS: {kind} {browser.version} mobile emulation (touch controls, width, keyboard)")
     context.close()
 
+def test_rendering_paths(browser, url):
+    for fallback in (False, True):
+        page = browser.new_page(viewport={"width": 800, "height": 700})
+        page.add_init_script("""(() => {
+            const original = HTMLCanvasElement.prototype.getContext;
+            window.renderProbe = {draws: 0, renderer: null};
+            const draw = WebGL2RenderingContext.prototype.drawArrays;
+            WebGL2RenderingContext.prototype.drawArrays = function(...args) {
+                window.renderProbe.draws++;
+                return draw.apply(this, args);
+            };
+            HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+                if (kind === 'webgl2' && FALLBACK) return null;
+                const context = original.call(this, kind, ...args);
+                if (kind === 'webgl2' && context) {
+                    const ext = context.getExtension('WEBGL_debug_renderer_info');
+                    window.renderProbe.renderer = context.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : context.RENDERER);
+                }
+                return context;
+            };
+        })()""".replace("FALLBACK", str(fallback).lower()))
+        try:
+            page.goto(url)
+            ready(page)
+            if not fallback:
+                until(lambda: page.evaluate("window.renderProbe.draws > 0"), "WebGL draw missing")
+            for dimension in ("2", "3", "4", "5", "6", "7", "8"):
+                page.locator("#dimension").select_option(dimension)
+                ready(page)
+                check(page.locator("#scene").evaluate("""c => {
+                    const d = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                    for(let i=4;i<d.length;i+=4)
+                        if(d[i]!==d[0] || d[i+1]!==d[1] || d[i+2]!==d[2]) return true;
+                    return false;
+                }"""), f"blank scene: {dimension}D")
+            print(json.dumps(page.evaluate("window.renderProbe")))
+            if fallback:
+                check(page.evaluate("window.renderProbe.draws === 0"), "unexpected GPU draw")
+            print(f"PASS: rendering path fallback={fallback}, dimensions 2-8")
+        finally:
+            page.close()
+
 def stability(browser, url):
     page = browser.new_page(viewport={"width": 1280, "height": 900})
     errors = []
@@ -217,6 +259,7 @@ def main():
                     try:
                         test_mobile(browser, kind, url)
                         if kind == "chromium":
+                            test_rendering_paths(browser, url)
                             stability(browser, url)
                             page = browser.new_page()
                             page.route("**/main.mjs", lambda route: route.abort())

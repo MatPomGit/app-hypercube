@@ -103,7 +103,44 @@ export function readProfile(storage){
 export function writeProfile(storage,p){
   try{if(p===null)storage.removeItem(PROFILE_KEY);else{if(!validProfile(p))return false;storage.setItem(PROFILE_KEY,JSON.stringify(p));}return true;}catch{return false;}
 }
-export function initGaze(){
+// One in-flight frame, no backlog; caller owns the worker lifecycle.
+export function createLandmarkSampler(worker, timeoutMs=500){
+  let pending=null,closed=false,sequence=0;
+  const canvas=document.createElement("canvas");
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Landmark canvas unavailable");
+  function settle(value){if(!pending)return;const p=pending;pending=null;clearTimeout(p.timer);p.resolve(value);}
+  function close(){if(closed)return;closed=true;settle(null);worker.terminate();}
+  worker.addEventListener("message",({data})=>{
+    if(!pending||data.id!==pending.id)return;
+    if(data.type==="result")settle(data.features);
+    else if(data.type==="error")close();
+  });
+  worker.addEventListener("error",close);
+  return {close,get busy(){return Boolean(pending);},get closed(){return closed;},
+    sample(video,timestamp){
+      if(closed||pending||!video.videoWidth||!video.videoHeight)return Promise.resolve(null);
+      const id=++sequence;
+      return new Promise(resolve=>{
+        pending={id,resolve,timer:setTimeout(close,timeoutMs)};
+        (async()=>{
+          let bitmap;
+          try{
+            const scale=Math.min(320/video.videoWidth,240/video.videoHeight,1);
+            canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+            canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+            ctx.drawImage(video,0,0,canvas.width,canvas.height);
+            bitmap=await createImageBitmap(canvas);
+            if(closed||pending?.id!==id){bitmap.close();return;}
+            worker.postMessage({id,bitmap,timestamp},[bitmap]);
+          }catch{bitmap?.close();close();}
+        })();
+      });
+    }
+  };
+}
+
+export function initGaze({workerFactory=null}={}){
   const el=id=>document.getElementById(id);
   const video=el("gaze-video"),preview=el("gaze-preview"),overlay=el("gaze-overlay"),scene=el("scene");
   const start=el("gaze-start"),stopButton=el("gaze-stop"),calibrate=el("gaze-calibrate"),clear=el("gaze-clear"),save=el("gaze-export"),mode=el("gaze-view");
@@ -115,9 +152,10 @@ export function initGaze(){
   const scanCtx=scan.getContext("2d",{willReadFrequently:true});
   if(!ctx||!out||!cx||!scanCtx){status.textContent="Camera canvas unavailable";start.disabled=true;return;}
   let stream=null,request=0,timer=0,face=null,eyeMode=null,lastDetection=-Infinity,lastFaceSeen=-Infinity,readySince=null,pendingAuto=false,resumeAnimation=false,model=null,phase="idle",index=0,pointStart=0,observations=[],slots=0,attempt=1,pairs=[],validation=[],samples=[],latest=null,layout="",calibration=null,lastVideoTime=-1,lastFresh=0,gap=false,frameSize="",endReason=null,frameCallback=null,presented=0,lastPresented=0;
-  let profile=null,reusing=false;
-  profile=readProfile(localStorageSafe());
-  function storeProfile(p){profile=p;return writeProfile(localStorageSafe(),p); }
+  let profile=null,reusing=false,sampler=null,estimator=workerFactory?"mediapipe-iris-affine-v1":"auto-lbp-face-eye-affine-v2",warmup=0,frameBusy=false;
+  const profileStorage=()=>{const storage=localStorageSafe();if(estimator==="auto-lbp-face-eye-affine-v2")return storage;return {getItem:k=>storage?.getItem(k+".mediapipe"),setItem:(k,v)=>storage?.setItem(k+".mediapipe",v),removeItem:k=>storage?.removeItem(k+".mediapipe")};};
+  profile=readProfile(profileStorage());
+  function storeProfile(p){profile=p;return writeProfile(profileStorage(),p); }
   const notify=s=>{if(status.textContent!==s)status.textContent=s;};
   const layoutKey=()=>{const r=scene.getBoundingClientRect();return [r.x,r.y,r.width,r.height,window.devicePixelRatio,window.screenX,window.screenY,screen.width,screen.height].join(",");};
   function buttons(){
@@ -167,7 +205,7 @@ export function initGaze(){
     if(latest&&latest.every(v=>v>=0&&v<=1)){out.strokeStyle="#fbbf24";out.lineWidth=3;out.beginPath();out.arc(latest[0]*w,latest[1]*h,12,0,Math.PI*2);out.stroke();}
   }
   function stop(message="Camera stopped"){
-    request++;clearInterval(timer);timer=0;
+    request++;sampler?.close();sampler=null;frameBusy=false;clearInterval(timer);timer=0;
     if(frameCallback!==null&&typeof video.cancelVideoFrameCallback==="function")video.cancelVideoFrameCallback(frameCallback);
     frameCallback=null;
     if(stream)for(const track of stream.getTracks())track.stop();
@@ -197,11 +235,11 @@ export function initGaze(){
       }else{
         const quality=validationSummary(validation);
         if(quality.valid!==4||quality.rmse>0.18){const retry=reusing;reusing=false;finish("validation_failure");if(retry){storeProfile(null);beginCalibration();}else notify("Validation failed. Face the camera, keep your head steady and retry.");}
-        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};storeProfile({version:1,model,eye_mode:eyeMode,layout,frameSize});reusing=false;phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
+        else{calibration={pairs:[...pairs],validation:[...validation],quality,model,eye_mode:eyeMode};storeProfile({version:1,model,eye_mode:eyeMode,layout,frameSize,estimator});reusing=false;phase="tracking";endReason=null;restoreAnimation();buttons();notify(activeStatus());}
       }
     }else notify((phase==="calibration"?"Calibration ":"Validation ")+(index+1)+"/"+targets.length);
   }
-  function frame(){
+  async function frame(){
     if(!stream)return;
     const now=performance.now();
     if(phase!=="idle"&&layout!==layoutKey()){
@@ -219,7 +257,7 @@ export function initGaze(){
       const scale=Math.min(240/video.videoWidth,240/video.videoHeight);
       const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
       if(scan.width!==w)scan.width=w;if(scan.height!==h)scan.height=h;
-      if(now-lastDetection>=200){
+      if(!sampler&&now-lastDetection>=200){
         lastDetection=now;
         scanCtx.drawImage(video,0,0,w,h);
         const found=detectFace(scanCtx.getImageData(0,0,w,h).data,w,h);
@@ -230,6 +268,21 @@ export function initGaze(){
         buttons();
       }
       preview.hidden=!face;
+      if(sampler){
+        const token=request, targetStart=pointStart, targetPhase=phase;
+        const features=await sampler.sample(video,now);
+        if(token!==request||!stream)return;
+        if(sampler.closed){stop("Landmark worker unavailable. Restart camera.");return;}
+        if(warmup>0){warmup--;return;}
+        if(targetStart!==pointStart||targetPhase!==phase)return;
+        const eyes=Array.isArray(features)&&features.length===2?features.map(p=>finitePair(p)?p:null):[null,null];
+        face=eyes.some(Boolean)?{landmarks:true}:null;
+        preview.hidden=!face;
+        if(face){ctx.drawImage(video,0,0,preview.width,preview.height);}else ctx.clearRect(0,0,preview.width,preview.height);
+        if(phase==="idle"&&!calibration){const next=selectEyeMode(eyes,eyeMode);if(next!==eyeMode)readySince=null;eyeMode=next;buttons();}
+        feature=eyeMode==="both"?(eyes.every(Boolean)?eyes[0].map((v,i)=>(v+eyes[1][i])/2):null):eyeMode==="left"?eyes[0]:eyeMode==="right"?eyes[1]:null;
+      }
+      if(!sampler){
       if(face){
         const sx=video.videoWidth/w,sy=video.videoHeight/h;
         if(preview.width!==240)preview.width=240;if(preview.height!==240)preview.height=240;
@@ -252,6 +305,7 @@ export function initGaze(){
       }else{
         if(phase==="idle"&&!calibration){eyeMode=null;readySince=null;buttons();}
         ctx.clearRect(0,0,preview.width,preview.height);
+      }
       }
     }else if(now-lastFresh>=FRAME_TIMEOUT_MS){
       face=null;lastDetection=-Infinity,lastFaceSeen=-Infinity;preview.hidden=true;
@@ -287,7 +341,10 @@ export function initGaze(){
       for(const t of stream.getTracks())t.addEventListener("ended",()=>{if(token===request)stop("Camera disconnected");},{once:true});
       lastFresh=performance.now();scheduleFrames(token);
       panel.hidden=false;overlay.hidden=false;buttons();
-      timer=setInterval(()=>{try{frame();}catch{stop("Camera processing failed");}},67);
+      estimator=workerFactory?"mediapipe-iris-affine-v1":"auto-lbp-face-eye-affine-v2";
+      profile=readProfile(profileStorage());
+      if(workerFactory){sampler=createLandmarkSampler(workerFactory(),5000);warmup=5;face=null;eyeMode=null;}
+      timer=setInterval(async()=>{if(frameBusy)return;frameBusy=true;try{await frame();}catch{if(token===request)stop("Camera processing failed");}finally{if(token===request)frameBusy=false;}},67);
       pendingAuto=!calibration;readySince=null;
       notify(calibration?"Camera on. Export or clear retained samples before recalibrating.":"Looking for one face. Calibration starts automatically.");
     }catch{if(token===request)stop("Camera unavailable or permission denied.");}
@@ -305,7 +362,7 @@ export function initGaze(){
   calibrate.addEventListener("click",()=>beginCalibration());
   el("gaze-profile-forget")?.addEventListener("click",()=>{storeProfile(null);notify("Saved calibration profile removed.");});
   el("gaze-profile-export")?.addEventListener("click",()=>{if(!profile){notify("No saved profile.");return;}const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="hypercube-gaze-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  el("gaze-profile-import")?.addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file||file.size>65536)throw Error();const p=JSON.parse(await file.text());if(!validProfile(p))throw Error();const persisted=storeProfile(p);notify((persisted?"":"Storage unavailable; profile is session-only. ")+"Profile imported. Clear retained samples and restart camera to validate.");}catch{notify("Invalid calibration profile.");}finally{e.target.value="";}});
+  el("gaze-profile-import")?.addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file||file.size>65536)throw Error();const p=JSON.parse(await file.text());if(!validProfile(p)||(p.estimator??"auto-lbp-face-eye-affine-v2")!==estimator)throw Error();const persisted=storeProfile(p);notify((persisted?"":"Storage unavailable; profile is session-only. ")+"Profile imported. Clear retained samples and restart camera to validate.");}catch{notify("Invalid calibration profile.");}finally{e.target.value="";}});
   clear.addEventListener("click",()=>{discard();pendingAuto=Boolean(stream);readySince=null;paint();notify(stream?"Samples cleared. Automatic calibration or profile validation will start.":"Samples cleared. Camera off.");});
   mode.addEventListener("change",paint);
   stopButton.addEventListener("click",()=>stop());
@@ -313,7 +370,7 @@ export function initGaze(){
   window.addEventListener("pagehide",()=>{stop();discard();});
   save.addEventListener("click",()=>{
     if(!calibration)return;
-    const data={schema_version:2,estimator:"auto-lbp-face-eye-affine-v2",coordinate_frame:"scene_canvas_normalized",timing_domain:"performance.now_ms",calibration,samples,end_reason:endReason};
+    const data={schema_version:2,estimator,coordinate_frame:"scene_canvas_normalized",timing_domain:"performance.now_ms",calibration,samples,end_reason:endReason};
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"})),a=document.createElement("a");
     a.href=url;a.download="explorer-gaze-demo.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });

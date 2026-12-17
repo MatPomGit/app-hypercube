@@ -40,6 +40,10 @@ jobs:
           python -m venv "$RUNNER_TEMP/explorer-ci"
           source "$RUNNER_TEMP/explorer-ci/bin/activate"
           python -m pip install --disable-pip-version-check -r requirements-ci.txt
+          if python -c 'import json,sys; sys.exit(not json.load(open("config/pages-policy.json")).get("mediapipe_profile", {}).get("enabled", False))'; then
+            export MEDIAPIPE_CANDIDATE="$RUNNER_TEMP/mediapipe-production"
+            python scripts/acquire_mediapipe.py "$MEDIAPIPE_CANDIDATE"
+          fi
           python scripts/build_pages.py --sha "$SOURCE"
           python scripts/build_pages.py --check --sha "$SOURCE"
           python scripts/pages_preflight.py candidate --sha "$SOURCE" --repo "$GITHUB_REPOSITORY" --run-id "$RUN" --digest "$DIGEST" --evidence-dir "$RUNNER_TEMP" --candidate "$RUNNER_TEMP/candidate"

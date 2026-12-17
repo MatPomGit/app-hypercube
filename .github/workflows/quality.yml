@@ -66,10 +66,21 @@ jobs:
           python scripts/build_web.py --check
       - name: Build and verify production Pages candidate (dry-run)
         run: |
+          if python -c 'import json,sys; sys.exit(not json.load(open("config/pages-policy.json")).get("mediapipe_profile", {}).get("enabled", False))'; then
+            export MEDIAPIPE_CANDIDATE="$RUNNER_TEMP/mediapipe-production"
+            python scripts/acquire_mediapipe.py "$MEDIAPIPE_CANDIDATE"
+            echo "MEDIAPIPE_CANDIDATE=$MEDIAPIPE_CANDIDATE" >> "$GITHUB_ENV"
+          fi
           python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
           python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
       - name: Smoke static Explorer in Chrome and Firefox
-        run: python tests/web/smoke_browser.py --artifact build/site
+        run: |
+          if test -f build/site/mediapipe-worker.mjs; then
+            python tests/web/smoke_browser.py
+            python scripts/test_mediapipe_candidate.py build/site
+          else
+            python tests/web/smoke_browser.py --artifact build/site
+          fi
       - name: Mobile Chromium, accessibility, startup and 8D stability
         run: python tests/web/mobile_stability.py --browser chromium
       - name: Audit CI dependencies
@@ -85,6 +96,51 @@ jobs:
           path: |
             build/pages.tar
             build/pages-evidence.json
+          if-no-files-found: error
+          retention-days: 7
+
+  mediapipe_inventory:
+    name: Acquire MediaPipe candidate inventory
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout exact PR head
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Acquire isolated candidate
+        run: python scripts/acquire_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate"
+      - name: Collect MediaPipe license evidence
+        run: python scripts/audit_mediapipe_license.py "$RUNNER_TEMP/mediapipe-candidate"
+      - name: Stage and verify isolated runtime
+        run: python scripts/stage_mediapipe.py "$RUNNER_TEMP/mediapipe-candidate" "$RUNNER_TEMP/mediapipe-runtime"
+      - name: Install browser test dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
+      - name: Test isolated MediaPipe inference
+        run: python scripts/test_mediapipe_runtime.py "$RUNNER_TEMP/mediapipe-runtime"
+      - name: Build isolated integrated application
+        run: python scripts/build_mediapipe_candidate.py "$RUNNER_TEMP/mediapipe-candidate" "$RUNNER_TEMP/mediapipe-app"
+      - name: Test integrated application and calibration
+        run: python scripts/test_mediapipe_candidate.py "$RUNNER_TEMP/mediapipe-app"
+      - name: Verify complete production packager in isolated CI
+        env:
+          MEDIAPIPE_TEST_PROFILE: '1'
+          MEDIAPIPE_CANDIDATE: ${{ runner.temp }}/mediapipe-candidate
+        run: |
+          python scripts/build_pages.py --sha "$(git rev-parse HEAD)"
+          python scripts/build_pages.py --check --sha "$(git rev-parse HEAD)"
+          python scripts/test_mediapipe_candidate.py build/site
+      - name: Upload candidate for independent review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mediapipe-candidate
+          path: ${{ runner.temp }}/mediapipe-candidate
           if-no-files-found: error
           retention-days: 7
 
@@ -117,6 +173,11 @@ jobs:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          if python -c 'import json,sys; sys.exit(not json.load(open("config/pages-policy.json")).get("mediapipe_profile", {}).get("enabled", False))'; then
+            export MEDIAPIPE_CANDIDATE="$RUNNER_TEMP/mediapipe-production"
+            python scripts/acquire_mediapipe.py "$MEDIAPIPE_CANDIDATE"
+            echo "MEDIAPIPE_CANDIDATE=$MEDIAPIPE_CANDIDATE" >> "$GITHUB_ENV"
+          fi
           python scripts/build_pages.py --sha "$EXPECTED_SHA"
           cmp build/pages.tar downloaded/pages.tar
           cmp build/pages-evidence.json downloaded/pages-evidence.json
