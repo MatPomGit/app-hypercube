@@ -57,14 +57,23 @@ export function createGeometryRenderer(document){
  const post=gl.createProgram();gl.attachShader(post,postVS);gl.attachShader(post,postFS);gl.linkProgram(post);gl.deleteShader(postVS);gl.deleteShader(postFS);if(!gl.getProgramParameter(post,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(post));
  const fbo=gl.createFramebuffer(),texture=gl.createTexture(),depth=gl.createRenderbuffer(),postVAO=gl.createVertexArray();
  const pixel=gl.getUniformLocation(post,"pixel");let tw=0,th=0;
+ const debug=gl.getExtension("WEBGL_debug_renderer_info");
+ const renderer=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):"";
+ const software=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(renderer);
+ let budget=software?120000:Math.min(8294400,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)**2),last=0,average=0,frames=0;
+ const msaa=gl.createFramebuffer(),msColor=gl.createRenderbuffer(),msDepth=gl.createRenderbuffer();
+ const samples=software?0:Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
  return {draw({width,height,pw,ph,range,faces,edges,points,occlusion,pointSize}){
  if(gl.isContextLost())return null;
  // Bound fragment and compositing work on high-DPI displays. The caller composites synchronously.
- const resolution=Math.min(1,Math.sqrt(120000/(pw*ph)));
+ const now=performance.now(),dt=now-last;last=now;
+ if(!software&&dt>0&&dt<150){average=average?average*.9+dt*.1:dt;if(++frames%30===0){if(average>24)budget=Math.max(480000,budget*.8);else if(average<18)budget=Math.min(8294400,budget*1.15);}}
+ const resolution=Math.min(1,Math.sqrt(budget/(pw*ph)),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/Math.max(pw,ph));
  pw=Math.max(1,Math.floor(pw*resolution));ph=Math.max(1,Math.floor(ph*resolution));
  if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
- if(tw!==pw||th!==ph){gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,pw,ph,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,pw,ph);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return null;tw=pw;th=ph;}
+ if(tw!==pw||th!==ph){gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,pw,ph,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,pw,ph);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return null;if(samples>1){gl.bindFramebuffer(gl.FRAMEBUFFER,msaa);gl.bindRenderbuffer(gl.RENDERBUFFER,msColor);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,gl.RGBA8,pw,ph);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msColor);gl.bindRenderbuffer(gl.RENDERBUFFER,msDepth);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,samples,gl.DEPTH_COMPONENT24,pw,ph);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,msDepth);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return null;}tw=pw;th=ph;}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,samples>1?msaa:fbo);
  gl.viewport(0,0,pw,ph);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  gl.uniform2f(uniforms.size,width,height);gl.uniform1f(uniforms.depthRange,Math.max(range,1e-6));gl.uniform1f(uniforms.pointSize,pointSize*pw/width);
@@ -74,6 +83,7 @@ export function createGeometryRenderer(document){
  if(occlusion){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);}
  batch(faces,0,gl.TRIANGLES);gl.disable(gl.POLYGON_OFFSET_FILL);
  batch(edges,1,gl.LINES);batch(points,2,gl.POINTS);
+ if(samples>1){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msaa);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fbo);gl.blitFramebuffer(0,0,pw,ph,0,0,pw,ph,gl.COLOR_BUFFER_BIT,gl.NEAREST);}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(post);gl.bindVertexArray(postVAO);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform2f(pixel,1/pw,1/ph);gl.drawArrays(gl.TRIANGLES,0,3);
  return gl.getError()===gl.NO_ERROR?canvas:null;
  }};
