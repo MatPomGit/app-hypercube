@@ -40,12 +40,15 @@
     "files": [
       "bootstrap.mjs",
       "face.mjs",
+      "gaze-worker.mjs",
       "gaze.mjs",
       "geometry/hypercube.mjs",
       "geometry/projection.mjs",
       "geometry/rotation.mjs",
       "index.html",
       "main.mjs",
+      "rendering/bloom.mjs",
+      "rendering/webgl.mjs",
       "rendering/wireframe.mjs",
       "style.css"
     ],
